@@ -25,7 +25,8 @@ public sealed class ScanService
         return new FileFilter(s.AllFiles, extensions, s.MinSizeBytes);
     }
 
-    public ScanResult Run(AppSettings settings, ProtectionGuard guard, HashCache cache, IProgress<ScanProgress>? progress, CancellationToken ct)
+    public ScanResult Run(AppSettings settings, ProtectionGuard guard, HashCache cache, IProgress<ScanProgress>? progress, CancellationToken ct,
+                          PauseGate? pause = null)
     {
         var issues = new List<ScanIssue>();
 
@@ -46,10 +47,10 @@ public sealed class ScanService
             ExcludedFolders = excluded,
             ExcludedFolderNames = excludedNames,
             Filter = BuildFilter(settings),
-        }, issues, progress, ct);
+        }, issues, progress, ct, pause);
 
         var finder = new DuplicateFinder(_identity, cache, settings.MaxParallelism);
-        var groups = finder.Find(files, guard.IsProtected, issues, progress, ct);
+        var groups = finder.Find(files, guard.IsProtected, issues, progress, ct, pause);
         return new ScanResult(groups, issues, files.Count);
     }
 }

@@ -33,6 +33,8 @@
     <Border DockPanel.Dock="Bottom" BorderBrush="#DDDDDD" BorderThickness="0,1,0,0" Padding="0,8,0,0" Margin="0,8,0,0">
       <DockPanel>
         <Button DockPanel.Dock="Right" Content="Anulează" Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}" Margin="10,0,0,0" />
+        <Button DockPanel.Dock="Right" Content="{Binding PauseButtonText}" Command="{Binding TogglePauseCommand}" IsVisible="{Binding IsScanning}" Margin="10,0,0,0"
+                ToolTip.Tip="Oprește temporar comparația (discurile nu mai sunt citite). Continuă de unde a rămas." />
         <StackPanel Spacing="3">
           <TextBlock Text="{Binding ProgressText}" TextTrimming="CharacterEllipsis" />
           <ProgressBar Height="8" Minimum="0" Maximum="100" Value="{Binding ProgressValue}" IsIndeterminate="{Binding IsIndeterminate}" IsVisible="{Binding IsBusy}" />

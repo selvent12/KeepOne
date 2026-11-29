@@ -90,6 +90,14 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string? _missingProtectedText;
     [ObservableProperty] private string? _settingsError;
     [ObservableProperty] private bool _isBusy;
+
+    /// <summary>Scanare in curs (butonul Pauza apare doar atunci, nu si la stergere).</summary>
+    [ObservableProperty] private bool _isScanning;
+    [ObservableProperty] private bool _isPaused;
+    private PauseGate? _pause;
+
+    public string PauseButtonText => IsPaused ? "Continuă" : "Pauză";
+    partial void OnIsPausedChanged(bool value) => OnPropertyChanged(nameof(PauseButtonText));
     [ObservableProperty] private bool _isIndeterminate;
     [ObservableProperty] private double _progressValue;
     [ObservableProperty] private string _progressText = "Gata.";
@@ -304,9 +312,12 @@ public sealed partial class MainViewModel : ObservableObject
         var service = new ScanService(_platform.Paths, _platform.Identity, _platform.SystemFolders);
         var token = _cts!.Token;
         var progress = new LatestProgress<ScanProgress>(p => _latestScan = p);
+        var pause = _pause = new PauseGate();
+        IsPaused = false;
+        IsScanning = true;
         try
         {
-            var result = await Task.Run(() => service.Run(settings, guard, _cache, progress, token));
+            var result = await Task.Run(() => service.Run(settings, guard, _cache, progress, token, pause));
             await Task.Run(_cache.Save);
             SetGroups(result.Groups);
             foreach (var issue in result.Issues) Issues.Add(issue);
@@ -325,12 +336,26 @@ public sealed partial class MainViewModel : ObservableObject
         }
         finally
         {
+            IsScanning = false;
+            IsPaused = false;
+            _pause = null;
+            pause.Dispose();
             EndWork();
         }
     }
 
     [RelayCommand]
-    private void Cancel() => _cts?.Cancel();
+    private void Cancel() => _cts?.Cancel(); // merge si in pauza: asteptarea se intrerupe
+
+    /// <summary>Pauza / Continua pentru comparatie. In pauza nu se citeste nimic de pe disc.</summary>
+    [RelayCommand]
+    private void TogglePause()
+    {
+        if (_pause == null) return;
+        if (_pause.IsPaused) _pause.Resume(); else _pause.Pause();
+        IsPaused = _pause.IsPaused;
+        ShowProgress();
+    }
 
     private void BeginWork(string text)
     {
@@ -367,17 +392,18 @@ public sealed partial class MainViewModel : ObservableObject
         }
         if (_latestScan is not { } s) return;
         CurrentFile = s.CurrentPath ?? "";
+        string paused = IsPaused ? "  –  ÎN PAUZĂ (apasă Continuă)" : "";
         switch (s.Stage)
         {
             case ScanStage.Enumerating:
                 IsIndeterminate = true;
-                ProgressText = $"Se caută fișierele... {s.Done} găsite";
+                ProgressText = $"Se caută fișierele... {s.Done} găsite" + paused;
                 break;
             case ScanStage.PartialHash:
             case ScanStage.FullHash:
                 IsIndeterminate = false;
                 ProgressValue = s.Total == 0 ? 0 : 100.0 * s.Done / s.Total;
-                ProgressText = (s.Stage == ScanStage.PartialHash ? "Comparație rapidă" : "Comparație completă (SHA-256)") + $": {s.Done} din {s.Total}";
+                ProgressText = (s.Stage == ScanStage.PartialHash ? "Comparație rapidă" : "Comparație completă (SHA-256)") + $": {s.Done} din {s.Total}" + paused;
                 break;
             default:
                 IsIndeterminate = true;

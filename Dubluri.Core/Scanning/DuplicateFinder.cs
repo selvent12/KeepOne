@@ -13,6 +13,7 @@ public sealed class DuplicateFinder
     private readonly IFileIdentityService _identity;
     private readonly HashCache _cache;
     private readonly int _parallelism;
+    private PauseGate? _pause;
 
     public DuplicateFinder(IFileIdentityService identity, HashCache cache, int parallelism)
     {
@@ -22,8 +23,9 @@ public sealed class DuplicateFinder
     }
 
     public List<DuplicateGroup> Find(IReadOnlyList<ScannedFile> files, Func<string, bool> isProtected, List<ScanIssue> issues,
-                                     IProgress<ScanProgress>? progress, CancellationToken ct)
+                                     IProgress<ScanProgress>? progress, CancellationToken ct, PauseGate? pause = null)
     {
+        _pause = pause;
         var bag = new ConcurrentBag<ScanIssue>();
 
         // 1. marime: fisierele cu marime unica nu pot avea dubluri
@@ -58,6 +60,7 @@ public sealed class DuplicateFinder
         foreach (var file in sameSize)
         {
             ct.ThrowIfCancellationRequested();
+            _pause?.WaitIfPaused(ct);
             var id = _identity.TryGetIdentity(file.Path);
             if (id is null) { result.Add(file); continue; }
 
@@ -83,6 +86,7 @@ public sealed class DuplicateFinder
 
         Parallel.ForEach(work, new ParallelOptions { MaxDegreeOfParallelism = _parallelism, CancellationToken = ct }, item =>
         {
+            _pause?.WaitIfPaused(ct);
             progress?.Report(new ScanProgress(stage, Interlocked.Increment(ref done), total, item.File.Path));
             try
             {
@@ -133,6 +137,7 @@ public sealed class DuplicateFinder
         while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
         {
             ct.ThrowIfCancellationRequested();
+            _pause?.WaitIfPaused(ct); // fisierele video mari: pauza in timpul citirii, nu dupa
             sha.AppendData(buffer, 0, read);
         }
         string hash = Convert.ToHexString(sha.GetHashAndReset());

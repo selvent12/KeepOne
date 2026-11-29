@@ -21,7 +21,8 @@ public sealed class FileScanner
 
     public FileScanner(IPathResolver resolver) => _resolver = resolver;
 
-    public List<ScannedFile> Scan(ScanOptions options, List<ScanIssue> issues, IProgress<ScanProgress>? progress, CancellationToken ct)
+    public List<ScannedFile> Scan(ScanOptions options, List<ScanIssue> issues, IProgress<ScanProgress>? progress, CancellationToken ct,
+                                  PauseGate? pause = null)
     {
         var files = new List<ScannedFile>();
         var visited = new HashSet<string>(_resolver.Comparer);
@@ -46,6 +47,7 @@ public sealed class FileScanner
             while (stack.Count > 0)
             {
                 ct.ThrowIfCancellationRequested();
+                pause?.WaitIfPaused(ct);
                 string dir = stack.Pop();
                 if (!visited.Add(dir)) continue;
                 if (excluded.Any(e => _resolver.IsSameOrChild(dir, e))) continue;
@@ -56,6 +58,7 @@ public sealed class FileScanner
                     foreach (var entry in new DirectoryInfo(dir).EnumerateFileSystemInfos("*", enumeration))
                     {
                         ct.ThrowIfCancellationRequested();
+                        pause?.WaitIfPaused(ct);
                         var attributes = entry.Attributes;
 
                         // junction / symlink: nu le urmam, ar duce la acelasi fisier pe doua cai
