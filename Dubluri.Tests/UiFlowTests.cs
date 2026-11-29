@@ -47,12 +47,14 @@ public sealed class UiFlowTests : IDisposable
         }
     }
 
-    private (MainViewModel Vm, Dialogs Dialogs, Window Window) Open(AppSettings settings)
+    private (MainViewModel Vm, Dialogs Dialogs, Window Window) Open(AppSettings settings, Dubluri.Core.Platform.IShellService? shell = null)
     {
         string dir = _t.Dir("setari");
         File.WriteAllText(Path.Combine(dir, "settings.json"), JsonSerializer.Serialize(settings));
         var dialogs = new Dialogs();
-        var vm = new MainViewModel(PlatformServices.Create(), new SettingsStore(dir)) { Dialogs = dialogs };
+        var platform = PlatformServices.Create();
+        if (shell != null) platform = platform with { Shell = shell };
+        var vm = new MainViewModel(platform, new SettingsStore(dir)) { Dialogs = dialogs };
         var window = new MainWindow { DataContext = vm, Width = 1240, Height = 820 };
         window.Show();
         Dispatcher.UIThread.RunJobs();
@@ -262,6 +264,47 @@ public sealed class UiFlowTests : IDisposable
         dialogs.FolderToPick = dir;
         await vm.AddProtectedCommand.ExecuteAsync(null);
         Assert.Empty(vm.Rows);
+        window.Close();
+    });
+
+    /// <summary>Shell simulat: retine ce s-ar fi deschis, fara sa porneasca playerul.</summary>
+    private sealed class RecordingShell : Dubluri.Core.Platform.IShellService
+    {
+        public List<string> Opened { get; } = new();
+        public void RevealInFileManager(string path) { }
+        public void OpenWithDefaultApp(string path) => Opened.Add(path);
+    }
+
+    [Fact]
+    public Task Dublu_clic_deschide_doar_fisierele_video() => Run(async () =>
+    {
+        string video = _t.File(@"Filme\vacanta.mp4", "video-1");
+        _t.File(@"Copii\vacanta copie.MP4", "video-1");
+        string doc = _t.File(@"Filme\act.pdf", "doc-1");
+        _t.File(@"Copii\act copie.pdf", "doc-1");
+        var shell = new RecordingShell();
+
+        var (vm, _, window) = Open(new AppSettings
+        {
+            SearchLocations = { Path.Combine(_t.Root, "Filme"), Path.Combine(_t.Root, "Copii") },
+            EnabledPresets = { "Video", "Documente" },
+        }, shell);
+        await vm.StartScanCommand.ExecuteAsync(null);
+        Dispatcher.UIThread.RunJobs();
+
+        var rows = Files(vm);
+        var videoRow = rows.First(r => r.Path == video);
+        var docRow = rows.First(r => r.Path == doc);
+
+        vm.OpenFileCommand.Execute(videoRow);
+        vm.OpenFileCommand.Execute(docRow); // nu e video: nu se deschide
+        Assert.Equal(new[] { video }, shell.Opened);
+        Assert.True(MainViewModel.IsVideo(@"C:\filme\film.MKV"));
+        Assert.False(MainViewModel.IsVideo(@"C:\poze\poza.jpg"));
+
+        vm.SelectedRow = videoRow;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("dublu-clic", vm.PreviewNote);
         window.Close();
     });
 }

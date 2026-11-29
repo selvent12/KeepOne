@@ -130,4 +130,8 @@ public sealed class WindowsShellService : IShellService
         info.Arguments = $"/select,\"{path}\"";
         Process.Start(info);
     }
+
+    // shell execute: Windows alege programul asociat extensiei (ex. Filme si TV, VLC)
+    public void OpenWithDefaultApp(string path) =>
+        Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
 }

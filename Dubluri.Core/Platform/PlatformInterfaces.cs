@@ -58,4 +58,7 @@ public interface IShellService
 {
     /// <summary>Deschide managerul de fisiere cu fisierul selectat.</summary>
     void RevealInFileManager(string path);
+
+    /// <summary>Deschide fisierul cu programul implicit al sistemului (ex. playerul video).</summary>
+    void OpenWithDefaultApp(string path);
 }

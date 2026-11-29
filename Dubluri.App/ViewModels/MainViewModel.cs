@@ -543,6 +543,28 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    private static readonly HashSet<string> Playable = new(
+        FilePresets.All["Video"].Select(e => "." + e), StringComparer.OrdinalIgnoreCase);
+
+    public static bool IsVideo(string path) => Playable.Contains(System.IO.Path.GetExtension(path));
+
+    /// <summary>Dublu-clic pe un fisier video din rezultate: il porneste cu playerul implicit. Doar citire, nu modifica nimic.</summary>
+    [RelayCommand]
+    private void OpenFile(FileRow? row)
+    {
+        if (row == null || !IsVideo(row.Path)) return;
+        if (!File.Exists(row.Path))
+        {
+            StatusMessage = "Fișierul nu mai există: " + row.Path;
+            return;
+        }
+        try { _platform.Shell.OpenWithDefaultApp(row.Path); }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            StatusMessage = "Nu pot deschide fișierul: " + ex.Message;
+        }
+    }
+
     private async Task LoadPreviewAsync(FileRow? row)
     {
         int version = ++_previewVersion;
@@ -554,7 +576,9 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (!Previewable.Contains(System.IO.Path.GetExtension(row.Path)))
         {
-            PreviewNote = "Fără previzualizare pentru acest tip de fișier.";
+            PreviewNote = IsVideo(row.Path)
+                ? "Video: dublu-clic pe fișier în listă pentru a-l reda cu playerul implicit."
+                : "Fără previzualizare pentru acest tip de fișier.";
             return;
         }
         if (row.File.Size > MaxPreviewBytes)

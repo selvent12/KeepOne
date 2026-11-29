@@ -188,7 +188,7 @@
             </DockPanel>
           </Border>
 
-          <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" Margin="0,8,0,0">
+          <ListBox x:Name="ResultsList" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" Margin="0,8,0,0">
             <ListBox.Styles>
               <Style Selector="ListBoxItem">
                 <Setter Property="Padding" Value="4,1" />

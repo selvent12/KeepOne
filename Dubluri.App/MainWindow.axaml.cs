@@ -3,13 +3,25 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
 using Dubluri.App.ViewModels;
 
 namespace Dubluri.App;
 
 public partial class MainWindow : Window, IUserDialogs
 {
-    public MainWindow() => InitializeComponent();
+    public MainWindow()
+    {
+        InitializeComponent();
+        // dublu-clic pe un fisier video din rezultate: il reda cu playerul implicit
+        ResultsList.DoubleTapped += (_, e) =>
+        {
+            // dublu-clicul pe casuta de bifare doar o bifeaza/debifeaza
+            for (var v = e.Source as Avalonia.Visual; v != null && v != ResultsList; v = v.GetVisualParent())
+                if (v is CheckBox) return;
+            if (ResultsList.SelectedItem is FileRow row && DataContext is MainViewModel vm) vm.OpenFileCommand.Execute(row);
+        };
+    }
 
     public async Task<string?> PickFolderAsync(string title)
     {
