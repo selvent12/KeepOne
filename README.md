@@ -1,8 +1,8 @@
 # KeepOne
 
-KeepOne (`Dubluri.exe`) finds duplicate files by content and removes them safely. It runs on Windows x64 with no installation and no administrator rights.
+KeepOne (`KeepOne.exe`) finds duplicate files by content and removes them safely. It runs on Windows x64 with no installation and no administrator rights.
 
-The user interface is in Romanian. Button and option names below are shown in Romanian, with the English meaning in parentheses.
+The user interface supports English and Romanian (switchable at any time with the EN/RO buttons in the top-right corner). Button and option names below are shown in Romanian, with the English meaning in parentheses.
 
 ## How to use it
 
@@ -12,7 +12,7 @@ The user interface is in Romanian. Button and option names below are shown in Ro
 3. Choose the action (Recycle Bin, quarantine, or permanent deletion) and press **Execută** (Execute). With **Doar simulare** (Simulation only) you see what would happen without changing anything.
 4. **Erori și operații** (Errors and operations): shows what was skipped and the result of the last operation. If there were access errors, you can restart the application as administrator from here.
 
-`Dubluri.exe` must stay in the same folder as `av_libglesv2.dll`, `libHarfBuzzSharp.dll` and `libSkiaSharp.dll`.
+`KeepOne.exe` must stay in the same folder as `av_libglesv2.dll`, `libHarfBuzzSharp.dll` and `libSkiaSharp.dll`.
 
 Settings, the hash cache and the CSV logs are stored in `%AppData%\Dubluri`.
 

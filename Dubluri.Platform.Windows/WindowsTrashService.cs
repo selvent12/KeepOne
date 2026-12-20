@@ -1,5 +1,8 @@
+using System.Collections.Concurrent;
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using Dubluri.Core.Localization;
 using Dubluri.Core.Platform;
 
 namespace Dubluri.Platform.Windows;
@@ -13,68 +16,128 @@ namespace Dubluri.Platform.Windows;
 public sealed class WindowsTrashService : ITrashService
 {
     private readonly WindowsPathResolver _resolver = new();
+    private readonly object _staLock = new();
+    private BlockingCollection<Action>? _staQueue;
 
     public bool CanTrash(string path, out string? reason)
     {
         reason = null;
-        string target = _resolver.ResolveReal(path) ?? _resolver.Normalize(path);
-        if (target.StartsWith(@"\\", StringComparison.Ordinal))
+        string normalized = _resolver.Normalize(path);
+        string? real = _resolver.ResolveReal(path);
+        var targets = real != null && !_resolver.Comparer.Equals(real, normalized)
+            ? new[] { normalized, real }
+            : new[] { normalized };
+
+        foreach (string target in targets)
         {
-            reason = "Unitățile de rețea nu au Recycle Bin. Folosește carantina.";
-            return false;
-        }
-        var type = new DriveInfo(Path.GetPathRoot(target)!).DriveType;
-        if (type != DriveType.Fixed)
-        {
-            reason = type == DriveType.Network
-                ? "Unitățile de rețea nu au Recycle Bin. Folosește carantina."
-                : "Unitatea aceasta nu are Recycle Bin (stick USB). Folosește carantina.";
-            return false;
+            if (target.StartsWith(@"\\?\Volume{", StringComparison.OrdinalIgnoreCase))
+            {
+                reason = Loc.Get("Trash_VolumeNoLetter");
+                return false;
+            }
+            if (target.StartsWith(@"\\", StringComparison.Ordinal))
+            {
+                reason = Loc.Get("Trash_Network");
+                return false;
+            }
+            string? root = Path.GetPathRoot(target);
+            if (string.IsNullOrEmpty(root))
+            {
+                reason = Loc.Get("Trash_Unavailable");
+                return false;
+            }
+            DriveType type;
+            try { type = new DriveInfo(root).DriveType; }
+            catch (ArgumentException)
+            {
+                reason = Loc.Get("Trash_Unavailable");
+                return false;
+            }
+            if (type != DriveType.Fixed)
+            {
+                reason = type == DriveType.Network
+                    ? Loc.Get("Trash_Network")
+                    : Loc.Get("Trash_Removable");
+                return false;
+            }
         }
         return true;
     }
 
     public void MoveToTrash(string path)
     {
-        // IFileOperation functioneaza doar pe un thread STA
-        Exception? failure = null;
-        var thread = new Thread(() =>
+        // IFileOperation functioneaza doar pe un thread STA; reutilizam un singur thread de fundal
+        var queue = EnsureStaThread();
+        using var done = new ManualResetEventSlim(false);
+        ExceptionDispatchInfo? failure = null;
+        queue.Add(() =>
         {
             try { Recycle(path); }
-            catch (Exception ex) { failure = ex; }
+            catch (Exception ex) { failure = ExceptionDispatchInfo.Capture(ex); }
+            finally { done.Set(); }
         });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.IsBackground = true;
-        thread.Start();
-        thread.Join();
-        if (failure != null) throw failure;
+        done.Wait();
+        failure?.Throw();
+    }
+
+    private BlockingCollection<Action> EnsureStaThread()
+    {
+        if (_staQueue != null) return _staQueue;
+        lock (_staLock)
+        {
+            if (_staQueue != null) return _staQueue;
+            var queue = new BlockingCollection<Action>();
+            var thread = new Thread(() =>
+            {
+                foreach (var action in queue.GetConsumingEnumerable())
+                    action();
+            })
+            {
+                IsBackground = true,
+                Name = "KeepOne.TrashSTA",
+            };
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            _staQueue = queue;
+            return queue;
+        }
     }
 
     private void Recycle(string path)
     {
         string full = _resolver.Normalize(path);
         int hr = SHCreateItemFromParsingName(full, IntPtr.Zero, typeof(IShellItem).GUID, out IShellItem item);
-        if (hr != 0) throw new IOException($"Calea nu poate fi trimisă în Recycle Bin (0x{hr:X8}). Folosește carantina.");
+        if (hr != 0) throw new IOException(Loc.Format("Trash_CreateItemFailed", hr));
 
-        var op = (IFileOperation)new FileOperationCoClass();
-        var sink = new RecycleSink();
-        op.Advise(sink, out uint cookie);
+        IFileOperation? op = null;
+        uint cookie = 0;
+        bool advised = false;
         try
         {
+            op = (IFileOperation)new FileOperationCoClass();
+            var sink = new RecycleSink();
+            op.Advise(sink, out cookie);
+            advised = true;
             op.SetOperationFlags(FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI | FOFX_RECYCLEONDELETE | FOFX_EARLYFAILURE);
             op.DeleteItem(item, IntPtr.Zero);
             int perform = op.PerformOperations();
             if (sink.RefusedPermanent)
-                throw new IOException("Fișierul nu poate ajunge în Recycle Bin, ar fi fost șters definitiv. Operația a fost anulată; folosește carantina.");
-            if (perform < 0) throw new IOException($"Windows a refuzat operația (0x{perform:X8}).");
-            if (sink.DeleteResult < 0) throw new IOException($"Windows a refuzat operația (0x{sink.DeleteResult:X8}).");
-            if (!sink.Recycled) throw new IOException("Windows nu a confirmat mutarea în Recycle Bin.");
+                throw new IOException(Loc.Get("Trash_WouldDeletePermanently"));
+            if (perform < 0) throw new IOException(Loc.Format("Trash_WindowsRefused", perform));
+            if (sink.DeleteResult < 0) throw new IOException(Loc.Format("Trash_WindowsRefused", sink.DeleteResult));
+            if (!sink.Recycled) throw new IOException(Loc.Get("Trash_NotConfirmed"));
         }
         finally
         {
-            op.Unadvise(cookie);
-            Marshal.FinalReleaseComObject(op);
-            Marshal.FinalReleaseComObject(item);
+            if (op != null)
+            {
+                if (advised)
+                {
+                    try { op.Unadvise(cookie); } catch (COMException) { }
+                }
+                Marshal.FinalReleaseComObject(op);
+            }
+            if (item != null) Marshal.FinalReleaseComObject(item);
         }
     }
 

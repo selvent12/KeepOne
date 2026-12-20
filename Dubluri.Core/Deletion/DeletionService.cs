@@ -1,4 +1,5 @@
 using System.Buffers;
+using Dubluri.Core.Localization;
 using Dubluri.Core.Platform;
 using Dubluri.Core.Protection;
 using Dubluri.Core.Scanning;
@@ -18,6 +19,7 @@ public sealed record DeletionProgress(int Done, int Total, string CurrentPath);
 public sealed class DeletionReport
 {
     public List<FileOperation> Operations { get; } = new();
+    public bool WasCancelled { get; internal set; }
     public int Count(OperationResult result) => Operations.Count(o => o.Result == result);
     public long FreedBytes => Operations.Where(o => o.Result == OperationResult.Done).Sum(o => o.File.Size);
 }
@@ -53,41 +55,59 @@ public sealed class DeletionService
         string action = ActionName(request);
 
         string? quarantineProblem = CheckQuarantine(request);
+        if (quarantineProblem == null) _guard.Refresh();
+        long lastGuardRefresh = Environment.TickCount64;
 
-        foreach (var group in request.Groups)
+        try
         {
-            var selected = group.Files.Where(f => f.IsSelected).ToList();
-            if (selected.Count == 0) continue;
-
-            var keepers = group.Files.Where(f => !f.IsSelected).OrderByDescending(f => f.IsProtected).ToList();
-
-            foreach (var file in selected)
+            foreach (var group in request.Groups)
             {
-                ct.ThrowIfCancellationRequested();
-                progress?.Report(new DeletionProgress(++done, total, file.Path));
+                var selected = group.Files.Where(f => f.IsSelected).ToList();
+                if (selected.Count == 0) continue;
 
-                string? refusal = quarantineProblem ?? CheckAllowed(file, keepers, request, ct);
-                if (refusal != null)
+                var keepers = group.Files.Where(f => !f.IsSelected).OrderByDescending(f => f.IsProtected).ToList();
+
+                foreach (var file in selected)
                 {
-                    Record(report, file, action, OperationResult.Refused, refusal);
-                    continue;
-                }
-                if (request.DryRun)
-                {
-                    Record(report, file, action, OperationResult.Simulated, "Ar fi fost procesat; nu s-a modificat nimic.");
-                    continue;
-                }
-                try
-                {
-                    Perform(file, request);
-                    Record(report, file, action, OperationResult.Done, "OK");
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
-                                               or System.Runtime.InteropServices.COMException)
-                {
-                    Record(report, file, action, OperationResult.Failed, ex.Message);
+                    if (ct.IsCancellationRequested)
+                    {
+                        report.WasCancelled = true;
+                        return report;
+                    }
+                    progress?.Report(new DeletionProgress(++done, total, file.Path));
+                    if (ct.IsCancellationRequested)
+                    {
+                        report.WasCancelled = true;
+                        return report;
+                    }
+
+                    string? refusal = quarantineProblem ?? CheckAllowed(file, keepers, request, ref lastGuardRefresh, ct);
+                    if (refusal != null)
+                    {
+                        Record(report, file, action, OperationResult.Refused, refusal);
+                        continue;
+                    }
+                    if (request.DryRun)
+                    {
+                        Record(report, file, action, OperationResult.Simulated, Loc.Get("Delete_SimulatedMessage"));
+                        continue;
+                    }
+                    try
+                    {
+                        Perform(file, request);
+                        Record(report, file, action, OperationResult.Done, "OK");
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
+                                                   or System.Runtime.InteropServices.COMException)
+                    {
+                        Record(report, file, action, OperationResult.Failed, ex.Message);
+                    }
                 }
             }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            report.WasCancelled = true;
         }
         return report;
     }
@@ -96,43 +116,72 @@ public sealed class DeletionService
     {
         string name = r.Mode switch
         {
-            DeleteMode.RecycleBin => "Recycle Bin",
-            DeleteMode.Quarantine => "Carantină",
-            _ => "Ștergere definitivă",
+            DeleteMode.RecycleBin => Loc.Get("ActionName_RecycleBin"),
+            DeleteMode.Quarantine => Loc.Get("ActionName_Quarantine"),
+            _ => Loc.Get("ActionName_Permanent"),
         };
-        return r.DryRun ? "Simulare: " + name : name;
+        return r.DryRun ? Loc.Format("ActionName_DryRun", name) : name;
     }
 
     private string? CheckQuarantine(DeletionRequest request)
     {
         if (request.Mode != DeleteMode.Quarantine) return null;
-        if (string.IsNullOrWhiteSpace(request.QuarantineFolder)) return "Nu a fost ales un folder de carantină.";
+        if (string.IsNullOrWhiteSpace(request.QuarantineFolder)) return Loc.Get("Delete_RefuseNoQuarantine");
+        if (File.Exists(request.QuarantineFolder)) return Loc.Get("Delete_RefuseQuarantineIsFile");
         _guard.Refresh();
-        return _guard.IsProtected(request.QuarantineFolder) ? "Folderul de carantină este într-un folder protejat." : null;
+        return _guard.IsProtected(request.QuarantineFolder) ? Loc.Get("Delete_RefuseQuarantineProtected") : null;
     }
 
     /// <summary>null = operatia e permisa; altfel motivul refuzului.</summary>
-    private string? CheckAllowed(DuplicateFile file, List<DuplicateFile> keepers, DeletionRequest request, CancellationToken ct)
+    private string? CheckAllowed(DuplicateFile file, List<DuplicateFile> keepers, DeletionRequest request, ref long lastGuardRefresh, CancellationToken ct)
     {
-        _guard.Refresh();
+        long now = Environment.TickCount64;
+        if (lastGuardRefresh == 0 || _guard.HasMissingFolders || now - lastGuardRefresh >= 1000)
+        {
+            _guard.Refresh();
+            lastGuardRefresh = now;
+        }
         if (_guard.HasMissingFolders)
-            return "Un folder protejat nu este accesibil: " + string.Join(", ", _guard.MissingFolders);
+            return Loc.Format("Delete_RefuseMissingProtected", string.Join(", ", _guard.MissingFolders));
 
         if (file.IsProtected || _guard.IsProtected(file.Path))
-            return "Fișierul este într-un folder protejat.";
+            return Loc.Get("Delete_RefuseProtectedFile");
+
+        if (request.Mode == DeleteMode.Quarantine && !string.IsNullOrWhiteSpace(request.QuarantineFolder))
+        {
+            if (_guard.IsProtected(request.QuarantineFolder))
+                return Loc.Get("Delete_RefuseQuarantineProtected");
+            if (IsInsideQuarantine(file.Path, request.QuarantineFolder))
+                return Loc.Get("Delete_RefuseInsideQuarantine");
+        }
 
         if (keepers.Count == 0)
-            return "Este ultima copie din grup.";
+            return Loc.Get("Delete_RefuseLastCopy");
 
         var info = new FileInfo(file.Path);
-        if (!info.Exists) return "Fișierul nu mai există.";
+        if (!info.Exists) return Loc.Get("Delete_RefuseFileMissing");
         if (info.Length != file.Size || info.LastWriteTimeUtc != file.LastWriteUtc)
-            return "Fișierul s-a modificat după scanare.";
+            return Loc.Get("Delete_RefuseFileModified");
 
         if (request.Mode == DeleteMode.RecycleBin && !_trash.CanTrash(file.Path, out string? reason))
-            return reason ?? "Fișierul nu poate fi trimis în Recycle Bin.";
+            return reason ?? Loc.Get("Delete_RefuseCannotTrash");
 
-        return HasVerifiedCopy(file, keepers, ct) ? null : "Nu există o altă copie identică verificată octet cu octet.";
+        return HasVerifiedCopy(file, keepers, ct) ? null : Loc.Get("Delete_RefuseNoVerifiedCopy");
+    }
+
+    private bool IsInsideQuarantine(string filePath, string quarantineFolder)
+    {
+        if (_resolver.IsSameOrChild(filePath, quarantineFolder)) return true;
+        try
+        {
+            string? realFile = _resolver.ResolveReal(filePath);
+            string? realQuarantine = _resolver.ResolveReal(quarantineFolder);
+            return realFile != null && realQuarantine != null && _resolver.IsSameOrChild(realFile, realQuarantine);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return false;
+        }
     }
 
     private bool HasVerifiedCopy(DuplicateFile file, List<DuplicateFile> keepers, CancellationToken ct)
@@ -201,10 +250,17 @@ public sealed class DeletionService
                 break;
             case DeleteMode.Quarantine:
                 string target = QuarantineTarget(request.QuarantineFolder!, file.Path);
+                if (!_resolver.IsSameOrChild(target, request.QuarantineFolder!))
+                    throw new InvalidOperationException(Loc.Get("Delete_ErrTargetOutsideQuarantine"));
+                if (_guard.IsProtected(target))
+                    throw new InvalidOperationException(Loc.Get("Delete_ErrTargetProtected"));
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 File.Move(file.Path, target, overwrite: false);
                 break;
             case DeleteMode.Permanent:
+                var attrs = File.GetAttributes(file.Path);
+                if ((attrs & FileAttributes.ReadOnly) != 0)
+                    File.SetAttributes(file.Path, attrs & ~FileAttributes.ReadOnly);
                 File.Delete(file.Path);
                 break;
         }
@@ -216,14 +272,15 @@ public sealed class DeletionService
         string root = Path.GetPathRoot(path) ?? "";
         string rootName = string.Concat(root.Where(c => c != ':' && c != '?')).Trim(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
                                 .Replace(Path.DirectorySeparatorChar, '_').Replace(Path.AltDirectorySeparatorChar, '_');
-        string target = Path.Combine(quarantine, rootName.Length > 0 ? rootName : "radacina", path[root.Length..]);
-        if (!File.Exists(target)) return target;
+        string relative = path[root.Length..].TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string target = Path.Combine(quarantine, rootName.Length > 0 ? rootName : "radacina", relative);
+        if (!File.Exists(target) && !Directory.Exists(target)) return target;
 
         string dir = Path.GetDirectoryName(target)!, name = Path.GetFileNameWithoutExtension(target), ext = Path.GetExtension(target);
         for (int i = 1; ; i++)
         {
             string candidate = Path.Combine(dir, $"{name} ({i}){ext}");
-            if (!File.Exists(candidate)) return candidate;
+            if (!File.Exists(candidate) && !Directory.Exists(candidate)) return candidate;
         }
     }
 
@@ -232,10 +289,10 @@ public sealed class DeletionService
         report.Operations.Add(new FileOperation(file, result, message));
         string status = result switch
         {
-            OperationResult.Done => "Reușit",
-            OperationResult.Simulated => "Simulat",
-            OperationResult.Refused => "Refuzat: " + message,
-            _ => "Eroare: " + message,
+            OperationResult.Done => Loc.Get("LogStatus_Done"),
+            OperationResult.Simulated => Loc.Get("LogStatus_Simulated"),
+            OperationResult.Refused => Loc.Format("LogStatus_Refused", message),
+            _ => Loc.Format("LogStatus_Failed", message),
         };
         _log.Write(file.Path, file.Group.Hash, action, status);
     }

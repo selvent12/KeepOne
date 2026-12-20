@@ -1,3 +1,4 @@
+using Dubluri.Core.Localization;
 using Dubluri.Core.Platform;
 
 namespace Dubluri.Core.Scanning;
@@ -26,7 +27,7 @@ public sealed class FileScanner
     {
         var files = new List<ScannedFile>();
         var visited = new HashSet<string>(_resolver.Comparer);
-        var excludedNames = new HashSet<string>(options.ExcludedFolderNames, StringComparer.OrdinalIgnoreCase);
+        var excludedNames = new HashSet<string>(options.ExcludedFolderNames, _resolver.Comparer);
         var excluded = options.ExcludedFolders.Select(Canonical).ToList();
 
         var enumeration = new EnumerationOptions
@@ -59,26 +60,39 @@ public sealed class FileScanner
                     {
                         ct.ThrowIfCancellationRequested();
                         pause?.WaitIfPaused(ct);
-                        var attributes = entry.Attributes;
-
-                        // junction / symlink: nu le urmam, ar duce la acelasi fisier pe doua cai
-                        if ((attributes & FileAttributes.ReparsePoint) != 0 && entry.LinkTarget != null) continue;
-
-                        if (entry is DirectoryInfo)
+                        try
                         {
-                            if (!excludedNames.Contains(entry.Name)) stack.Push(entry.FullName);
-                            continue;
-                        }
+                            var attributes = entry.Attributes;
 
-                        if (entry is not FileInfo file) continue;
-                        if ((attributes & FileAttributes.System) != 0) continue;
-                        if ((attributes & CloudOnly) != 0)
-                        {
-                            issues.Add(new ScanIssue(file.FullName, "Sărit: fișierul există doar în cloud.", false));
-                            continue;
+                            // junction / symlink: nu le urmam, ar duce la acelasi fisier pe doua cai
+                            if ((attributes & FileAttributes.ReparsePoint) != 0 && entry.LinkTarget != null) continue;
+
+                            if (entry is DirectoryInfo)
+                            {
+                                if (!excludedNames.Contains(entry.Name))
+                                {
+                                    // mount point / reparse point fara LinkTarget: folosim calea canonica ca sa evitam ciclurile
+                                    string next = (attributes & FileAttributes.ReparsePoint) != 0 ? Canonical(entry.FullName) : entry.FullName;
+                                    stack.Push(next);
+                                }
+                                continue;
+                            }
+
+                            if (entry is not FileInfo file) continue;
+                            if ((attributes & FileAttributes.System) != 0) continue;
+                            if ((attributes & CloudOnly) != 0)
+                            {
+                                issues.Add(new ScanIssue(file.FullName, Loc.Get("Scan_SkippedCloudOnly"), false));
+                                continue;
+                            }
+                            if (options.Filter.Matches(file.Name, file.Length))
+                                files.Add(new ScannedFile(file.FullName, file.Length, file.LastWriteTimeUtc, start));
                         }
-                        if (options.Filter.Matches(file.Name, file.Length))
-                            files.Add(new ScannedFile(file.FullName, file.Length, file.LastWriteTimeUtc, start));
+                        catch (UnauthorizedAccessException ex) { issues.Add(new ScanIssue(entry.FullName, ex.Message, true)); }
+                        catch (Exception ex) when (ex is IOException or System.Security.SecurityException)
+                        {
+                            issues.Add(new ScanIssue(entry.FullName, ex.Message, false));
+                        }
                     }
                 }
                 catch (UnauthorizedAccessException ex) { issues.Add(new ScanIssue(dir, ex.Message, true)); }

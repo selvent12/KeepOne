@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <AssemblyName>Dubluri</AssemblyName>
+    <AssemblyName>KeepOne</AssemblyName>
     <RootNamespace>Dubluri.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\dubluri.ico</ApplicationIcon>

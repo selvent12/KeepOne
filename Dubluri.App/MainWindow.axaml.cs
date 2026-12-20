@@ -5,6 +5,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using Dubluri.App.ViewModels;
+using Dubluri.Core.Localization;
 
 namespace Dubluri.App;
 
@@ -45,7 +46,7 @@ public partial class MainWindow : Window, IUserDialogs
         BuildDialog(title, message, yesText, noText, danger).ShowDialog<bool>(this);
 
     public Task ShowAsync(string title, string message) =>
-        BuildDialog(title, message, "OK", null, danger: false).ShowDialog<bool>(this);
+        BuildDialog(title, message, Loc.Get("Dialog_Ok"), null, danger: false).ShowDialog<bool>(this);
 
     private static Window BuildDialog(string title, string message, string yesText, string? noText, bool danger)
     {

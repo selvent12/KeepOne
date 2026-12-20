@@ -181,4 +181,50 @@ public sealed class ScanningTests : IDisposable
         Assert.Equal(2, groups[0].Files.Count);
         Assert.Contains(_issues, i => i.Path == blocat);
     }
+
+    [Fact]
+    public void HashCache_este_case_insensitive_inlocuieste_vechi_si_supravietuieste_coruperii()
+    {
+        string cacheFile = Path.Combine(_t.Dir("cache"), "ci.bin");
+        var t1 = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var f1 = new ScannedFile(@"D:\Poze\A.jpg", 10, t1, @"D:\Poze");
+        var f1Lower = new ScannedFile(@"d:\poze\a.jpg", 10, t1, @"D:\Poze");
+        var f1Updated = new ScannedFile(@"D:\Poze\A.jpg", 20, t1.AddHours(1), @"D:\Poze");
+
+        var cache = new HashCache(cacheFile, StringComparer.OrdinalIgnoreCase);
+        cache.SetFull(f1, "HASH1");
+        Assert.Equal("HASH1", cache.GetFull(f1Lower));
+
+        cache.SetPartial(f1Updated, "PART2");
+        Assert.Equal(1, cache.Count);
+        Assert.Null(cache.GetFull(f1));
+        Assert.Equal("PART2", cache.GetPartial(f1Updated));
+
+        cache.Remove(f1Lower.Path);
+        Assert.Equal(0, cache.Count);
+
+        // fisier binar corupt cu numar negativ de intrari
+        using (var w = new BinaryWriter(File.Create(cacheFile)))
+        {
+            w.Write(1);
+            w.Write(-5);
+        }
+        var corrupt = new HashCache(cacheFile, StringComparer.OrdinalIgnoreCase);
+        Assert.Equal(0, corrupt.Count);
+    }
+
+    [Fact]
+    public void Fisier_modificat_in_timpul_hasharii_nu_otraveste_cache_ul()
+    {
+        string a = _t.File(@"A\a.jpg", "continut");
+        _t.File(@"B\b.jpg", "continut");
+        var files = Scan(roots: new[] { Path.Combine(_t.Root, "A"), Path.Combine(_t.Root, "B") });
+        var stale = files.Select(f => f.Path == a ? f with { LastWriteUtc = f.LastWriteUtc.AddSeconds(-10) } : f).ToList();
+        var cache = new HashCache();
+
+        var groups = Find(stale, cache);
+        Assert.Empty(groups);
+        Assert.Null(cache.GetFull(stale.First(f => f.Path == a)));
+        Assert.Contains(_issues, i => i.Path == a);
+    }
 }

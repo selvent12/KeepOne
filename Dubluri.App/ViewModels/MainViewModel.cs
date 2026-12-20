@@ -4,6 +4,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Dubluri.Core.Deletion;
+using Dubluri.Core.Localization;
 using Dubluri.Core.Protection;
 using Dubluri.Core.Scanning;
 using Dubluri.Core.Selection;
@@ -11,7 +12,7 @@ using Dubluri.Core.Settings;
 
 namespace Dubluri.App.ViewModels;
 
-public sealed partial class MainViewModel : ObservableObject
+public sealed partial class MainViewModel : ObservableObject, IDisposable
 {
     private static readonly HashSet<string> Previewable = new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp" };
     private const long MaxPreviewBytes = 100L * 1024 * 1024;
@@ -20,6 +21,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly SettingsStore _store;
     private readonly HashCache _cache;
     private readonly DispatcherTimer _progressTimer;
+    private readonly DispatcherTimer _filterTimer;
 
     private AppSettings _settings;
     private List<DuplicateGroup> _groups = new();
@@ -27,16 +29,24 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly Dictionary<DuplicateGroup, GroupRow> _groupRows = new();
     private SelectionManager? _selection;
     private CancellationTokenSource? _cts;
+    private TaskCompletionSource? _workDone;
     private volatile ScanProgress? _latestScan;
     private volatile DeletionProgress? _latestDelete;
     private int _previewVersion;
+    private Func<string>? _progressFormatter;
+    private Func<string>? _statusFormatter;
+    private Func<string>? _summaryFormatter;
+    private DeletionReport? _lastReport;
+    private string? _previewNoteKey;
 
     public MainViewModel(PlatformServices platform, SettingsStore store)
     {
         _platform = platform;
         _store = store;
         _settings = store.Load();
-        _cache = new HashCache(store.CacheFile);
+        if (!string.IsNullOrWhiteSpace(_settings.Language))
+            Loc.SetLanguage(_settings.Language);
+        _cache = new HashCache(store.CacheFile, platform.Paths.Comparer, lazyLoad: true);
 
         ProtectedFolders = new ObservableCollection<string>(_settings.ProtectedFolders);
         SearchLocations = new ObservableCollection<string>(_settings.SearchLocations);
@@ -57,12 +67,26 @@ public sealed partial class MainViewModel : ObservableObject
         _deleteModeIndex = (int)_settings.DeleteMode;
         _quarantineFolder = _settings.QuarantineFolder;
         _settingsError = store.LoadError;
+        _progressFormatter = () => Loc.Get("Progress_Ready");
+        _progressText = _progressFormatter();
+        _summaryFormatter = () => Loc.Get("Summary_NoScan");
+        _summaryText = _summaryFormatter();
 
         _progressTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
         _progressTimer.Tick += (_, _) => ShowProgress();
 
+        _filterTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
+        _filterTimer.Tick += (_, _) =>
+        {
+            _filterTimer.Stop();
+            RebuildRows();
+        };
+
+        Loc.CultureChanged += OnCultureChanged;
         RefreshProtectionStatus();
     }
+
+    public void Dispose() => Loc.CultureChanged -= OnCultureChanged;
 
     public IUserDialogs Dialogs { get; set; } = null!;
 
@@ -71,6 +95,59 @@ public sealed partial class MainViewModel : ObservableObject
     public ObservableCollection<string> ExcludedSubfolders { get; }
     public ObservableCollection<ScanIssue> Issues { get; } = new();
     public ObservableCollection<string> OperationLines { get; } = new();
+
+    // ------------------------------------------------------------------ limba
+
+    public bool IsEnglish
+    {
+        get => Loc.Language == "en";
+        set
+        {
+            if (!value) return;
+            Loc.SetLanguage("en");
+            SaveSettings();
+        }
+    }
+
+    public bool IsRomanian
+    {
+        get => Loc.Language == "ro";
+        set
+        {
+            if (!value) return;
+            Loc.SetLanguage("ro");
+            SaveSettings();
+        }
+    }
+
+    private void OnCultureChanged(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(IsEnglish));
+        OnPropertyChanged(nameof(IsRomanian));
+        OnPropertyChanged(nameof(WindowTitle));
+        OnPropertyChanged(nameof(PauseButtonText));
+        SettingsError = _store.LoadError;
+        RefreshProtectionStatus();
+        if (_groups.Count > 0)
+        {
+            foreach (var g in _groupRows.Values) g.Refresh();
+            foreach (var f in _fileRows.Values) f.RefreshFormatting();
+            UpdateSummary();
+        }
+        else if (_summaryFormatter != null)
+        {
+            SummaryText = _summaryFormatter();
+        }
+        if (IsBusy) ShowProgress();
+        else if (_progressFormatter != null) ProgressText = _progressFormatter();
+        if (_statusFormatter != null) StatusMessage = _statusFormatter();
+        if (_previewNoteKey != null) PreviewNote = Loc.Get(_previewNoteKey);
+        if (Issues.Count > 0 || IssuesSummary.Length > 0) ShowIssuesSummary();
+        OnPropertyChanged(nameof(IssuesHeader));
+        if (_lastReport != null) FillOperationLines(_lastReport);
+    }
+
+    // ------------------------------------------------------------------ proprietati
 
     [ObservableProperty] private string? _selectedProtected;
     [ObservableProperty] private string? _selectedLocation;
@@ -96,17 +173,17 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _isPaused;
     private PauseGate? _pause;
 
-    public string PauseButtonText => IsPaused ? "Continuă" : "Pauză";
+    public string PauseButtonText => Loc.Get(IsPaused ? "Action_Resume" : "Action_Pause");
     partial void OnIsPausedChanged(bool value) => OnPropertyChanged(nameof(PauseButtonText));
     [ObservableProperty] private bool _isIndeterminate;
     [ObservableProperty] private double _progressValue;
-    [ObservableProperty] private string _progressText = "Gata.";
+    [ObservableProperty] private string _progressText;
     [ObservableProperty] private string _currentFile = "";
     [ObservableProperty] private int _activeTab;
 
     [ObservableProperty] private ObservableCollection<RowBase> _rows = new();
     [ObservableProperty] private RowBase? _selectedRow;
-    [ObservableProperty] private string _summaryText = "Nicio scanare efectuată.";
+    [ObservableProperty] private string _summaryText;
     [ObservableProperty] private string _selectionText = "";
     [ObservableProperty] private string _statusMessage = "";
     [ObservableProperty] private string _filterText = "";
@@ -124,22 +201,55 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _showElevate;
     [ObservableProperty] private string _issuesSummary = "";
 
+    partial void OnIssuesSummaryChanged(string value) => OnPropertyChanged(nameof(IssuesHeader));
+
+    public string IssuesHeader => Loc.Format("Issues_Header", IssuesSummary);
     public bool IsQuarantine => DeleteModeIndex == (int)DeleteMode.Quarantine;
     public bool HasResults => _groups.Count > 0;
     public string? SelectedPath => (SelectedRow as FileRow)?.Path;
     public bool HasSelectedFile => SelectedRow is FileRow;
-    public string WindowTitle => _platform.Elevation.IsElevated ? "Dubluri (administrator)" : "Dubluri";
+    public string WindowTitle => Loc.Get(_platform.Elevation.IsElevated ? "App_TitleAdmin" : "App_Title");
 
     partial void OnDeleteModeIndexChanged(int value) => OnPropertyChanged(nameof(IsQuarantine));
-    partial void OnFilterTextChanged(string value) => RebuildRows();
-    partial void OnSortIndexChanged(int value) => RebuildRows();
-    partial void OnHideProtectedInResultsChanged(bool value) => RebuildRows();
+    partial void OnFilterTextChanged(string value)
+    {
+        _filterTimer.Stop();
+        _filterTimer.Start();
+    }
+    partial void OnSortIndexChanged(int value)
+    {
+        _filterTimer.Stop();
+        RebuildRows();
+    }
+    partial void OnHideProtectedInResultsChanged(bool value)
+    {
+        _filterTimer.Stop();
+        RebuildRows();
+    }
 
     partial void OnSelectedRowChanged(RowBase? value)
     {
         OnPropertyChanged(nameof(SelectedPath));
         OnPropertyChanged(nameof(HasSelectedFile));
         _ = LoadPreviewAsync(value as FileRow);
+    }
+
+    private void SetProgress(Func<string> formatter)
+    {
+        _progressFormatter = formatter;
+        ProgressText = formatter();
+    }
+
+    private void SetStatus(Func<string>? formatter)
+    {
+        _statusFormatter = formatter;
+        StatusMessage = formatter == null ? "" : formatter();
+    }
+
+    private void SetSummary(Func<string> formatter)
+    {
+        _summaryFormatter = formatter;
+        SummaryText = formatter();
     }
 
     // ------------------------------------------------------------------ setari
@@ -152,7 +262,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (PresetAudio) presets.Add("Audio");
         if (PresetDocuments) presets.Add("Documente");
 
-        decimal kb = MinSizeKb ?? 0;
+        decimal kb = Math.Clamp(MinSizeKb ?? 0, 0, 1_000_000_000m);
         _settings = new AppSettings
         {
             ProtectedFolders = ProtectedFolders.ToList(),
@@ -169,11 +279,16 @@ public sealed partial class MainViewModel : ObservableObject
             MaxParallelism = (int)Math.Clamp(MaxParallelism ?? 2, 1, 16),
             DeleteMode = (DeleteMode)DeleteModeIndex,
             QuarantineFolder = QuarantineFolder ?? "",
+            Language = Loc.Language,
         };
         // setari stricate la pornire: nu suprascriem fisierul pana nu confirma utilizatorul
         if (_store.LoadError != null) return;
         try { _store.Save(_settings); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { StatusMessage = "Nu pot salva setările: " + ex.Message; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            string msg = ex.Message;
+            SetStatus(() => Loc.Format("Status_CannotSaveSettings", msg));
+        }
     }
 
     private ProtectionGuard NewGuard() => new(_platform.Paths, _platform.Identity, ProtectedFolders);
@@ -182,7 +297,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var missing = NewGuard().MissingFolders;
         MissingProtectedText = missing.Count == 0 ? null
-            : "Foldere protejate inaccesibile: " + string.Join(", ", missing) + ". Ștergerile sunt blocate până când le reconectezi sau le scoți din listă.";
+            : Loc.Format("Banner_MissingProtected", string.Join(", ", missing));
     }
 
     [RelayCommand]
@@ -204,14 +319,14 @@ public sealed partial class MainViewModel : ObservableObject
         if (_groups.Count > 0)
         {
             SetGroups(new List<DuplicateGroup>());
-            SummaryText = "Lista folderelor protejate s-a schimbat. Scanează din nou.";
+            SetSummary(() => Loc.Get("Status_ProtectedChanged"));
         }
     }
 
     [RelayCommand]
     private async Task AddProtected()
     {
-        string? folder = await Dialogs.PickFolderAsync("Alege un folder protejat");
+        string? folder = await Dialogs.PickFolderAsync(Loc.Get("Dialog_PickProtected"));
         if (folder == null || ProtectedFolders.Contains(folder, _platform.Paths.Comparer)) return;
         ProtectedFolders.Add(folder);
         ProtectedListChanged();
@@ -221,7 +336,12 @@ public sealed partial class MainViewModel : ObservableObject
     private async Task RemoveProtected()
     {
         if (SelectedProtected is not { } folder) return;
-        if (!await Dialogs.ConfirmAsync("Elimină protecția", $"Folderul nu va mai fi protejat:\n\n{folder}", "Elimină protecția", "Renunță", danger: true)) return;
+        if (!await Dialogs.ConfirmAsync(
+                Loc.Get("Dialog_RemoveProtectedTitle"),
+                Loc.Format("Dialog_RemoveProtectedMessage", folder),
+                Loc.Get("Dialog_RemoveProtectedYes"),
+                Loc.Get("Dialog_Cancel"),
+                danger: true)) return;
         ProtectedFolders.Remove(folder);
         ProtectedListChanged();
     }
@@ -229,7 +349,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task AddLocation()
     {
-        string? folder = await Dialogs.PickFolderAsync("Alege o locație de căutare");
+        string? folder = await Dialogs.PickFolderAsync(Loc.Get("Dialog_PickLocation"));
         if (folder == null || SearchLocations.Contains(folder, _platform.Paths.Comparer)) return;
         SearchLocations.Add(folder);
         SaveSettings();
@@ -261,7 +381,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task AddExcluded()
     {
-        string? folder = await Dialogs.PickFolderAsync("Alege un subfolder de exclus");
+        string? folder = await Dialogs.PickFolderAsync(Loc.Get("Dialog_PickExcluded"));
         if (folder == null || ExcludedSubfolders.Contains(folder, _platform.Paths.Comparer)) return;
         ExcludedSubfolders.Add(folder);
         SaveSettings();
@@ -278,8 +398,8 @@ public sealed partial class MainViewModel : ObservableObject
     private void ClearCache()
     {
         _cache.Clear();
-        StatusMessage = "Cache-ul de hash-uri a fost golit.";
-        ProgressText = StatusMessage;
+        SetStatus(() => Loc.Get("Status_CacheCleared"));
+        SetProgress(() => Loc.Get("Status_CacheCleared"));
     }
 
     // ------------------------------------------------------------------ scanare
@@ -291,12 +411,12 @@ public sealed partial class MainViewModel : ObservableObject
         SaveSettings();
         if (SearchLocations.Count == 0 && !(IncludeProtectedInScan && ProtectedFolders.Count > 0))
         {
-            await Dialogs.ShowAsync("Lipsesc locații", "Adaugă cel puțin o locație de căutare.");
+            await Dialogs.ShowAsync(Loc.Get("Dialog_MissingLocationsTitle"), Loc.Get("Dialog_MissingLocationsMessage"));
             return;
         }
         if (!AllFiles && !PresetImages && !PresetVideo && !PresetAudio && !PresetDocuments && !FileFilter.ParseCustom(CustomExtensions).Any())
         {
-            await Dialogs.ShowAsync("Lipsește filtrul", "Bifează cel puțin un tip de fișier sau „Toate fișierele”.");
+            await Dialogs.ShowAsync(Loc.Get("Dialog_MissingFilterTitle"), Loc.Get("Dialog_MissingFilterMessage"));
             return;
         }
 
@@ -305,7 +425,7 @@ public sealed partial class MainViewModel : ObservableObject
         ShowElevate = false;
         IssuesSummary = "";
         SetGroups(new List<DuplicateGroup>());
-        BeginWork("Se caută fișierele...");
+        BeginWork(() => Loc.Get("Progress_Searching"));
 
         var settings = _settings;
         var guard = NewGuard();
@@ -322,17 +442,22 @@ public sealed partial class MainViewModel : ObservableObject
             SetGroups(result.Groups);
             foreach (var issue in result.Issues) Issues.Add(issue);
             ShowIssuesSummary();
+            long filesScanned = result.FilesScanned;
+            int groupCount = _groups.Count;
             long recoverable = _groups.Sum(g => g.RecoverableBytes);
-            ProgressText = $"Scanare terminată: {result.FilesScanned} fișiere, {_groups.Count} grupuri de duplicate, recuperabil {Format.Size(recoverable)}.";
+            SetProgress(() => Loc.Format("Progress_ScanDone", filesScanned, groupCount, Format.Size(recoverable)));
             ActiveTab = 1;
         }
         catch (OperationCanceledException)
         {
-            ProgressText = "Scanare anulată.";
+            try { await Task.Run(_cache.Save); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* ignoram eroarea la anulare */ }
+            SetProgress(() => Loc.Get("Progress_ScanCancelled"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            ProgressText = "Scanarea s-a oprit: " + ex.Message;
+            string msg = ex.Message;
+            SetProgress(() => Loc.Format("Progress_ScanStopped", msg));
         }
         finally
         {
@@ -357,15 +482,30 @@ public sealed partial class MainViewModel : ObservableObject
         ShowProgress();
     }
 
-    private void BeginWork(string text)
+    public Task WaitWorkFinishedAsync() => _workDone?.Task ?? Task.CompletedTask;
+
+    public void CleanupOnClose()
+    {
+        _progressTimer.Stop();
+        _filterTimer.Stop();
+        SaveSettings();
+        var old = Preview;
+        Preview = null;
+        if (old != null) Dispatcher.UIThread.Post(old.Dispose, DispatcherPriority.Background);
+        foreach (var row in _fileRows.Values) row.Dispose();
+        _fileRows.Clear();
+    }
+
+    private void BeginWork(Func<string> text)
     {
         _cts = new CancellationTokenSource();
+        _workDone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _latestScan = null;
         _latestDelete = null;
         IsBusy = true;
         IsIndeterminate = true;
         ProgressValue = 0;
-        ProgressText = text;
+        SetProgress(text);
         CurrentFile = "";
         _progressTimer.Start();
     }
@@ -378,6 +518,7 @@ public sealed partial class MainViewModel : ObservableObject
         CurrentFile = "";
         _cts?.Dispose();
         _cts = null;
+        _workDone?.TrySetResult();
     }
 
     private void ShowProgress()
@@ -386,28 +527,32 @@ public sealed partial class MainViewModel : ObservableObject
         {
             IsIndeterminate = false;
             ProgressValue = d.Total == 0 ? 0 : 100.0 * d.Done / d.Total;
-            ProgressText = $"Se procesează {d.Done} din {d.Total}...";
+            ProgressText = Loc.Format("Progress_ProcessingStep", d.Done, d.Total);
             CurrentFile = d.CurrentPath;
             return;
         }
         if (_latestScan is not { } s) return;
         CurrentFile = s.CurrentPath ?? "";
-        string paused = IsPaused ? "  –  ÎN PAUZĂ (apasă Continuă)" : "";
+        string paused = IsPaused ? Loc.Get("Progress_PausedSuffix") : "";
         switch (s.Stage)
         {
             case ScanStage.Enumerating:
                 IsIndeterminate = true;
-                ProgressText = $"Se caută fișierele... {s.Done} găsite" + paused;
+                ProgressText = Loc.Format("Progress_Enumerating", s.Done, paused);
                 break;
             case ScanStage.PartialHash:
+                IsIndeterminate = false;
+                ProgressValue = s.Total == 0 ? 0 : 100.0 * s.Done / s.Total;
+                ProgressText = Loc.Format("Progress_PartialHash", s.Done, s.Total, paused);
+                break;
             case ScanStage.FullHash:
                 IsIndeterminate = false;
                 ProgressValue = s.Total == 0 ? 0 : 100.0 * s.Done / s.Total;
-                ProgressText = (s.Stage == ScanStage.PartialHash ? "Comparație rapidă" : "Comparație completă (SHA-256)") + $": {s.Done} din {s.Total}" + paused;
+                ProgressText = Loc.Format("Progress_FullHash", s.Done, s.Total, paused);
                 break;
             default:
                 IsIndeterminate = true;
-                ProgressText = "Se pregătesc rezultatele...";
+                ProgressText = Loc.Get("Progress_Finalizing");
                 break;
         }
     }
@@ -415,14 +560,21 @@ public sealed partial class MainViewModel : ObservableObject
     private void ShowIssuesSummary()
     {
         int denied = Issues.Count(i => i.IsAccessDenied);
-        IssuesSummary = Issues.Count == 0 ? "Nu au fost erori." : $"{Issues.Count} elemente sărite, dintre care {denied} cu acces refuzat.";
+        IssuesSummary = Issues.Count == 0
+            ? Loc.Get("Issues_None")
+            : Loc.Format("Issues_Summary", Issues.Count, denied);
         ShowElevate = denied > 0 && !_platform.Elevation.IsElevated;
     }
 
     [RelayCommand]
     private async Task RestartElevated()
     {
-        if (!await Dialogs.ConfirmAsync("Repornește ca administrator", "Aplicația se închide și pornește din nou cu drepturi de administrator. Rezultatele curente se pierd, dar rescanarea va fi rapidă datorită cache-ului.", "Repornește", "Renunță", danger: false))
+        if (!await Dialogs.ConfirmAsync(
+                Loc.Get("Dialog_ElevateTitle"),
+                Loc.Get("Dialog_ElevateMessage"),
+                Loc.Get("Dialog_ElevateYes"),
+                Loc.Get("Dialog_Cancel"),
+                danger: false))
             return;
         SaveSettings();
         if (_platform.Elevation.RestartElevated(_store.Directory))
@@ -433,6 +585,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void SetGroups(List<DuplicateGroup> groups)
     {
+        _filterTimer.Stop();
+        foreach (var row in _fileRows.Values) row.Dispose();
         _groups = groups;
         _fileRows.Clear();
         _groupRows.Clear();
@@ -480,13 +634,13 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (_groups.Count == 0)
         {
-            SummaryText = "Nu există rezultate.";
+            SetSummary(() => Loc.Get("Summary_NoResults"));
             SelectionText = "";
             return;
         }
-        SummaryText = $"{_groups.Count} grupuri  ·  total recuperabil {Format.Size(_groups.Sum(g => g.RecoverableBytes))}";
+        SetSummary(() => Loc.Format("Summary_Groups", _groups.Count, Format.Size(_groups.Sum(g => g.RecoverableBytes))));
         var selected = _groups.SelectMany(g => g.Files).Where(f => f.IsSelected).ToList();
-        SelectionText = $"Selectate: {selected.Count} fișiere  ·  {Format.Size(selected.Sum(f => f.Size))}";
+        SelectionText = Loc.Format("Summary_Selected", selected.Count, Format.Size(selected.Sum(f => f.Size)));
     }
 
     public void RequestSelection(FileRow row, bool selected)
@@ -494,11 +648,11 @@ public sealed partial class MainViewModel : ObservableObject
         if (_selection == null) return;
         if (_selection.TrySetSelected(row.File, selected, out string? reason))
         {
-            StatusMessage = "";
+            SetStatus(null);
             UpdateSummary();
             return;
         }
-        StatusMessage = reason ?? "";
+        SetStatus(reason == null ? null : () => reason);
         // bifa a fost deja schimbata de control: o readucem dupa terminarea evenimentului
         Dispatcher.UIThread.Post(row.RefreshSelection);
     }
@@ -509,7 +663,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (_selection == null) return;
         var rule = (KeepRule)RuleIndex;
         _selection.ApplyRule(rule, SearchLocations.ToList());
-        StatusMessage = "Auto-selecție aplicată. Copiile din folderele protejate sunt întotdeauna păstrate.";
+        SetStatus(() => Loc.Get("Status_RuleApplied"));
         UpdateSummary();
     }
 
@@ -517,14 +671,14 @@ public sealed partial class MainViewModel : ObservableObject
     private void ClearSelection()
     {
         _selection?.ClearAll();
-        StatusMessage = "";
+        SetStatus(null);
         UpdateSummary();
     }
 
     [RelayCommand]
     private async Task PickSelectionFolder()
     {
-        string? folder = await Dialogs.PickFolderAsync("Alege folderul");
+        string? folder = await Dialogs.PickFolderAsync(Loc.Get("Dialog_PickSelectionFolder"));
         if (folder != null) FolderForSelection = folder;
     }
 
@@ -538,15 +692,30 @@ public sealed partial class MainViewModel : ObservableObject
     private void SelectFolder()
     {
         if (_selection == null || string.IsNullOrWhiteSpace(FolderForSelection)) return;
-        var result = _selection.SelectFolder(FolderForSelection, KeepOneOnFolderSelect ? (KeepRule)RuleIndex : null, SearchLocations.ToList());
-        string message = $"Selectate {result.Changed} fișiere din folder.";
-        if (result.GroupsKeptOne > 0)
-            message += $" În {result.GroupsKeptOne} grupuri cu toate copiile în acest folder s-a păstrat câte una, după regula de auto-selecție aleasă.";
-        if (result.GroupsBlockedLastCopy > 0)
-            message += $" {result.GroupsBlockedLastCopy} grupuri au fost lăsate neschimbate: selecția ar fi cuprins toate copiile lor, iar în fiecare grup trebuie să rămână cel puțin una.";
-        if (result.ProtectedSkipped > 0)
-            message += $" {result.ProtectedSkipped} fișiere protejate au fost sărite.";
-        StatusMessage = message;
+        string folder = FolderForSelection.Trim().Trim('"');
+        FolderSelectionResult result;
+        try
+        {
+            result = _selection.SelectFolder(folder, KeepOneOnFolderSelect ? (KeepRule)RuleIndex : null, SearchLocations.ToList());
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            string msg = ex.Message;
+            SetStatus(() => Loc.Format("Status_InvalidPath", msg));
+            return;
+        }
+        var captured = result;
+        SetStatus(() =>
+        {
+            string message = Loc.Format("Status_SelectFolderCount", captured.Changed);
+            if (captured.GroupsKeptOne > 0)
+                message += " " + Loc.Format("Status_SelectFolderKeptOne", captured.GroupsKeptOne);
+            if (captured.GroupsBlockedLastCopy > 0)
+                message += " " + Loc.Format("Status_SelectFolderBlocked", captured.GroupsBlockedLastCopy);
+            if (captured.ProtectedSkipped > 0)
+                message += " " + Loc.Format("Status_SelectFolderProtected", captured.ProtectedSkipped);
+            return message;
+        });
         UpdateSummary();
     }
 
@@ -554,7 +723,19 @@ public sealed partial class MainViewModel : ObservableObject
     private void DeselectFolder()
     {
         if (_selection == null || string.IsNullOrWhiteSpace(FolderForSelection)) return;
-        StatusMessage = $"Deselectate {_selection.DeselectFolder(FolderForSelection)} fișiere din folder.";
+        string folder = FolderForSelection.Trim().Trim('"');
+        int changed;
+        try
+        {
+            changed = _selection.DeselectFolder(folder);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            string msg = ex.Message;
+            SetStatus(() => Loc.Format("Status_InvalidPath", msg));
+            return;
+        }
+        SetStatus(() => Loc.Format("Status_DeselectFolderCount", changed));
         UpdateSummary();
     }
 
@@ -565,7 +746,8 @@ public sealed partial class MainViewModel : ObservableObject
         try { _platform.Shell.RevealInFileManager(path); }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            StatusMessage = "Nu pot deschide locația: " + ex.Message;
+            string msg = ex.Message;
+            SetStatus(() => Loc.Format("Status_CannotReveal", msg));
         }
     }
 
@@ -581,13 +763,15 @@ public sealed partial class MainViewModel : ObservableObject
         if (row == null || !IsVideo(row.Path)) return;
         if (!File.Exists(row.Path))
         {
-            StatusMessage = "Fișierul nu mai există: " + row.Path;
+            string missingPath = row.Path;
+            SetStatus(() => Loc.Format("Status_FileMissing", missingPath));
             return;
         }
         try { _platform.Shell.OpenWithDefaultApp(row.Path); }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            StatusMessage = "Nu pot deschide fișierul: " + ex.Message;
+            string msg = ex.Message;
+            SetStatus(() => Loc.Format("Status_CannotOpenFile", msg));
         }
     }
 
@@ -596,20 +780,21 @@ public sealed partial class MainViewModel : ObservableObject
         int version = ++_previewVersion;
         var old = Preview;
         Preview = null;
-        old?.Dispose();
+        if (old != null) Dispatcher.UIThread.Post(old.Dispose, DispatcherPriority.Background);
+        _previewNoteKey = null;
         PreviewNote = "";
         if (row == null) return;
 
         if (!Previewable.Contains(System.IO.Path.GetExtension(row.Path)))
         {
-            PreviewNote = IsVideo(row.Path)
-                ? "Video: dublu-clic pe fișier în listă pentru a-l reda cu playerul implicit."
-                : "Fără previzualizare pentru acest tip de fișier.";
+            _previewNoteKey = IsVideo(row.Path) ? "Preview_VideoHint" : "Preview_Unsupported";
+            PreviewNote = Loc.Get(_previewNoteKey);
             return;
         }
         if (row.File.Size > MaxPreviewBytes)
         {
-            PreviewNote = "Fișierul este prea mare pentru previzualizare.";
+            _previewNoteKey = "Preview_TooLarge";
+            PreviewNote = Loc.Get(_previewNoteKey);
             return;
         }
         try
@@ -625,7 +810,11 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception)
         {
-            if (version == _previewVersion) PreviewNote = "Imaginea nu poate fi afișată.";
+            if (version == _previewVersion)
+            {
+                _previewNoteKey = "Preview_Error";
+                PreviewNote = Loc.Get(_previewNoteKey);
+            }
         }
     }
 
@@ -633,17 +822,17 @@ public sealed partial class MainViewModel : ObservableObject
     private async Task ExportReport()
     {
         if (_groups.Count == 0) return;
-        string? file = await Dialogs.PickSaveFileAsync("Exportă raportul", "raport-duplicate.csv");
+        string? file = await Dialogs.PickSaveFileAsync(Loc.Get("Export_Title"), Loc.Get("Export_DefaultFileName"));
         if (file == null) return;
         try
         {
             var groups = _groups;
             await Task.Run(() => ReportExporter.Write(groups, file));
-            StatusMessage = "Raport salvat: " + file;
+            SetStatus(() => Loc.Format("Status_ReportSaved", file));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            await Dialogs.ShowAsync("Export eșuat", ex.Message);
+            await Dialogs.ShowAsync(Loc.Get("Export_FailedTitle"), ex.Message);
         }
     }
 
@@ -658,25 +847,25 @@ public sealed partial class MainViewModel : ObservableObject
         var selected = _groups.SelectMany(g => g.Files).Where(f => f.IsSelected).ToList();
         if (selected.Count == 0)
         {
-            await Dialogs.ShowAsync("Nimic selectat", "Selectează întâi fișierele de eliminat.");
+            await Dialogs.ShowAsync(Loc.Get("Dialog_NothingSelectedTitle"), Loc.Get("Dialog_NothingSelectedMessage"));
             return;
         }
         if (SettingsError != null)
         {
-            await Dialogs.ShowAsync("Ștergeri blocate", "Setările nu au putut fi citite, deci lista folderelor protejate este necunoscută. Clarifică situația din bannerul de sus.");
+            await Dialogs.ShowAsync(Loc.Get("Dialog_DeletionBlockedTitle"), Loc.Get("Dialog_DeletionBlockedSettings"));
             return;
         }
         RefreshProtectionStatus();
         if (MissingProtectedText != null)
         {
-            await Dialogs.ShowAsync("Ștergeri blocate", MissingProtectedText);
+            await Dialogs.ShowAsync(Loc.Get("Dialog_DeletionBlockedTitle"), MissingProtectedText);
             return;
         }
 
         var mode = (DeleteMode)DeleteModeIndex;
         if (mode == DeleteMode.Quarantine && string.IsNullOrWhiteSpace(QuarantineFolder))
         {
-            await Dialogs.ShowAsync("Lipsește folderul", "Alege folderul de carantină.");
+            await Dialogs.ShowAsync(Loc.Get("Dialog_MissingQuarantineTitle"), Loc.Get("Dialog_MissingQuarantineMessage"));
             return;
         }
 
@@ -684,14 +873,24 @@ public sealed partial class MainViewModel : ObservableObject
         {
             string where = mode switch
             {
-                DeleteMode.RecycleBin => "mutate în Recycle Bin",
-                DeleteMode.Quarantine => "mutate în carantină:\n" + QuarantineFolder,
-                _ => "ȘTERSE DEFINITIV",
+                DeleteMode.RecycleBin => Loc.Get("Dialog_WhereRecycleBin"),
+                DeleteMode.Quarantine => Loc.Format("Dialog_WhereQuarantine", QuarantineFolder),
+                _ => Loc.Get("Dialog_WherePermanent"),
             };
-            if (!await Dialogs.ConfirmAsync("Confirmare", $"{selected.Count} fișiere ({Format.Size(selected.Sum(f => f.Size))}) vor fi {where}.", "Continuă", "Renunță", danger: mode == DeleteMode.Permanent))
+            if (!await Dialogs.ConfirmAsync(
+                    Loc.Get("Dialog_ConfirmTitle"),
+                    Loc.Format("Dialog_ConfirmMessage", selected.Count, Format.Size(selected.Sum(f => f.Size)), where),
+                    Loc.Get("Dialog_ConfirmYes"),
+                    Loc.Get("Dialog_Cancel"),
+                    danger: mode == DeleteMode.Permanent))
                 return;
             if (mode == DeleteMode.Permanent
-                && !await Dialogs.ConfirmAsync("Atenție: ștergere definitivă", "Fișierele NU vor putea fi recuperate din Recycle Bin. Ești sigur?", "Da, șterge definitiv", "Renunță", danger: true))
+                && !await Dialogs.ConfirmAsync(
+                    Loc.Get("Dialog_PermanentWarnTitle"),
+                    Loc.Get("Dialog_PermanentWarnMessage"),
+                    Loc.Get("Dialog_PermanentWarnYes"),
+                    Loc.Get("Dialog_Cancel"),
+                    danger: true))
                 return;
         }
 
@@ -699,7 +898,7 @@ public sealed partial class MainViewModel : ObservableObject
         var request = new DeletionRequest(_groups, mode, QuarantineFolder, DryRun);
         var guard = NewGuard();
 
-        BeginWork(DryRun ? "Simulare..." : "Se procesează...");
+        BeginWork(() => Loc.Get(request.DryRun ? "Progress_Simulating" : "Progress_Processing"));
         var token = _cts!.Token;
         var progress = new LatestProgress<DeletionProgress>(p => _latestDelete = p);
         try
@@ -710,15 +909,28 @@ public sealed partial class MainViewModel : ObservableObject
                 return new DeletionService(guard, _platform.Trash, _platform.Identity, _platform.Paths, log).Execute(request, progress, token);
             });
             ApplyReport(report, logFile);
+            if (report.Count(OperationResult.Done) > 0)
+            {
+                try { await Task.Run(_cache.Save); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* nu blocam raportul */ }
+            }
+            if (report.WasCancelled)
+            {
+                SetProgress(() => Loc.Format("Progress_DeleteCancelledResult",
+                    report.Count(OperationResult.Done), Format.Size(report.FreedBytes),
+                    report.Count(OperationResult.Refused), report.Count(OperationResult.Failed)));
+                await RescanHintAsync();
+            }
         }
         catch (OperationCanceledException)
         {
-            ProgressText = "Operație anulată. Fișierele procesate până acum sunt în jurnal: " + logFile;
+            SetProgress(() => Loc.Format("Progress_DeleteCancelledLog", logFile));
             await RescanHintAsync();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            ProgressText = "Operația s-a oprit: " + ex.Message;
+            string msg = ex.Message;
+            SetProgress(() => Loc.Format("Progress_DeleteStopped", msg));
         }
         finally
         {
@@ -726,13 +938,12 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    private Task RescanHintAsync() => Dialogs.ShowAsync("Operație anulată", "Unele fișiere pot fi deja procesate. Scanează din nou pentru rezultate actuale.");
+    private Task RescanHintAsync() => Dialogs.ShowAsync(Loc.Get("Dialog_CancelledTitle"), Loc.Get("Dialog_CancelledMessage"));
 
     private void ApplyReport(DeletionReport report, string logFile)
     {
-        OperationLines.Clear();
-        foreach (var op in report.Operations)
-            OperationLines.Add($"{Label(op.Result)}  {op.File.Path}  –  {op.Message}");
+        _lastReport = report;
+        FillOperationLines(report);
 
         int done = report.Count(OperationResult.Done), simulated = report.Count(OperationResult.Simulated),
             refused = report.Count(OperationResult.Refused), failed = report.Count(OperationResult.Failed);
@@ -740,31 +951,43 @@ public sealed partial class MainViewModel : ObservableObject
         if (done > 0)
         {
             foreach (var op in report.Operations.Where(o => o.Result == OperationResult.Done))
+            {
+                _cache.Remove(op.File.Path);
                 op.File.Group.Files.Remove(op.File);
+            }
             var remaining = _groups.Where(g => g.Files.Count > 1).ToList();
             SetGroups(remaining);
         }
 
-        ProgressText = DryRun
-            ? $"Simulare: {simulated} fișiere ar fi procesate, {refused} refuzate. Nu s-a modificat nimic."
-            : $"Reușite: {done} ({Format.Size(report.FreedBytes)})  ·  refuzate: {refused}  ·  erori: {failed}";
-        StatusMessage = "Jurnal: " + logFile;
+        bool dryRun = DryRun;
+        long freedBytes = report.FreedBytes;
+        SetProgress(() => dryRun
+            ? Loc.Format("Progress_DryRunResult", simulated, refused)
+            : Loc.Format("Progress_DeleteResult", done, Format.Size(freedBytes), refused, failed));
+        SetStatus(() => Loc.Format("Status_LogPath", logFile));
         UpdateSummary();
-        if (refused + failed > 0 || DryRun) ActiveTab = 2;
+        if (refused + failed > 0 || dryRun) ActiveTab = 2;
+    }
+
+    private void FillOperationLines(DeletionReport report)
+    {
+        OperationLines.Clear();
+        foreach (var op in report.Operations)
+            OperationLines.Add($"{Label(op.Result)}  {op.File.Path}  –  {op.Message}");
     }
 
     private static string Label(OperationResult r) => r switch
     {
-        OperationResult.Done => "[reușit]",
-        OperationResult.Simulated => "[simulat]",
-        OperationResult.Refused => "[refuzat]",
-        _ => "[eroare]",
+        OperationResult.Done => Loc.Get("OpLabel_Done"),
+        OperationResult.Simulated => Loc.Get("OpLabel_Simulated"),
+        OperationResult.Refused => Loc.Get("OpLabel_Refused"),
+        _ => Loc.Get("OpLabel_Failed"),
     };
 
     [RelayCommand]
     private async Task PickQuarantine()
     {
-        string? folder = await Dialogs.PickFolderAsync("Alege folderul de carantină");
+        string? folder = await Dialogs.PickFolderAsync(Loc.Get("Dialog_PickQuarantine"));
         if (folder != null) QuarantineFolder = folder;
     }
 

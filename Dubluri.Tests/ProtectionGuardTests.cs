@@ -250,6 +250,30 @@ public sealed class ProtectionGuardLogicTests
         Assert.True(Guard(r, id, folder).IsProtected(@"\\localhost\D$\Poze\a.jpg"));
     }
 
+    [Fact]
+    public void Identitatea_fizica_protejeaza_si_folderul_insusi_nu_doar_copiii()
+    {
+        var id = new MapIdentity();
+        var same = new FileIdentity(1, 0, 42);
+        id.Ids[@"\\localhost\D$\Poze"] = same;
+        id.Ids[@"D:\Poze"] = same;
+        string folder = OperatingSystemTempFolder();
+        var r = new FakeResolver();
+        r.Aliases[folder] = @"D:\Poze";
+        Assert.True(Guard(r, id, folder).IsProtected(@"\\localhost\D$\Poze"));
+    }
+
+    [Fact]
+    public void Normalize_pastreaza_caile_Volume_GUID()
+    {
+        var resolver = new WindowsPathResolver();
+        const string vol = @"\\?\Volume{12345678-1234-1234-1234-123456789abc}\Poze\";
+        string normalized = resolver.Normalize(vol);
+        Assert.Equal(@"\\?\Volume{12345678-1234-1234-1234-123456789abc}\Poze", normalized);
+        Assert.True(resolver.IsSameOrChild(@"\\?\Volume{12345678-1234-1234-1234-123456789abc}\Poze\a.jpg", normalized));
+        Assert.False(resolver.IsSameOrChild(@"\\?\Volume{12345678-1234-1234-1234-123456789abc}\Poze2\a.jpg", normalized));
+    }
+
     // Directory.Exists trebuie sa fie adevarat pentru folderul protejat din test
     private static string OperatingSystemTempFolder() => Path.GetTempPath().TrimEnd('\\');
 

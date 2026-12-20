@@ -1,3 +1,4 @@
+using Dubluri.Core.Localization;
 using Dubluri.Core.Platform;
 using Dubluri.Core.Scanning;
 
@@ -11,8 +12,8 @@ public sealed record FolderSelectionResult(int Changed, int GroupsBlockedLastCop
 /// <summary>Aplica regulile de selectie. Regula de baza: in fiecare grup ramane cel putin o copie neselectata.</summary>
 public sealed class SelectionManager
 {
-    public const string LastCopyMessage = "Nu poți selecta toate copiile: în fiecare grup trebuie să rămână cel puțin o copie.";
-    public const string ProtectedMessage = "Fișierul este într-un folder protejat și nu poate fi selectat.";
+    public static string LastCopyMessage => Loc.Get("Selection_LastCopy");
+    public static string ProtectedMessage => Loc.Get("Selection_Protected");
 
     private readonly IReadOnlyList<DuplicateGroup> _groups;
     private readonly IPathResolver _resolver;
@@ -53,10 +54,12 @@ public sealed class SelectionManager
     /// </summary>
     public FolderSelectionResult SelectFolder(string folder, KeepRule? keepOneRule = null, IReadOnlyList<string>? priorityLocations = null)
     {
+        var folderForms = ResolveFolderForms(folder);
+        IReadOnlyList<List<string>> priorityForms = priorityLocations == null ? Array.Empty<List<string>>() : BuildPriorityForms(priorityLocations);
         int changed = 0, blocked = 0, protectedSkipped = 0, keptOne = 0;
         foreach (var group in _groups)
         {
-            var inFolder = group.Files.Where(f => _resolver.IsSameOrChild(f.Path, folder)).ToList();
+            var inFolder = group.Files.Where(f => MatchesFolder(f.Path, folderForms)).ToList();
             if (inFolder.Count == 0) continue;
 
             protectedSkipped += inFolder.Count(f => f.IsProtected);
@@ -71,7 +74,7 @@ public sealed class SelectionManager
                     blocked++;
                     continue;
                 }
-                var keeper = ChooseKeeper(group, rule, priorityLocations ?? Array.Empty<string>());
+                var keeper = ChooseKeeper(group, rule, priorityForms);
                 keeper.IsSelected = false;
                 toSelect.Remove(keeper);
                 keptOne++;
@@ -84,8 +87,9 @@ public sealed class SelectionManager
 
     public int DeselectFolder(string folder)
     {
+        var folderForms = ResolveFolderForms(folder);
         int changed = 0;
-        foreach (var file in _groups.SelectMany(g => g.Files).Where(f => f.IsSelected && _resolver.IsSameOrChild(f.Path, folder)))
+        foreach (var file in _groups.SelectMany(g => g.Files).Where(f => f.IsSelected && MatchesFolder(f.Path, folderForms)))
         {
             file.IsSelected = false;
             changed++;
@@ -104,30 +108,67 @@ public sealed class SelectionManager
     /// </summary>
     public void ApplyRule(KeepRule rule, IReadOnlyList<string> priorityLocations)
     {
+        var priorityForms = BuildPriorityForms(priorityLocations);
         foreach (var group in _groups)
         {
-            var keeper = group.HasProtectedCopy ? null : ChooseKeeper(group, rule, priorityLocations);
+            var keeper = group.HasProtectedCopy ? null : ChooseKeeper(group, rule, priorityForms);
             foreach (var file in group.Files)
                 file.IsSelected = !file.IsProtected && file != keeper;
         }
     }
 
-    private DuplicateFile ChooseKeeper(DuplicateGroup group, KeepRule rule, IReadOnlyList<string> priority)
+    private DuplicateFile ChooseKeeper(DuplicateGroup group, KeepRule rule, IReadOnlyList<List<string>> priorityForms)
     {
         IEnumerable<DuplicateFile> ordered = rule switch
         {
-            KeepRule.Oldest => group.Files.OrderBy(f => f.LastWriteUtc),
-            KeepRule.Newest => group.Files.OrderByDescending(f => f.LastWriteUtc),
-            KeepRule.ShortestPath => group.Files.OrderBy(f => f.Path.Length),
-            _ => group.Files.OrderBy(f => PriorityIndex(f, priority)).ThenBy(f => f.Path.Length),
+            KeepRule.Oldest => group.Files.OrderBy(f => f.LastWriteUtc).ThenBy(f => f.Path.Length).ThenBy(f => f.Path, _resolver.Comparer),
+            KeepRule.Newest => group.Files.OrderByDescending(f => f.LastWriteUtc).ThenBy(f => f.Path.Length).ThenBy(f => f.Path, _resolver.Comparer),
+            KeepRule.ShortestPath => group.Files.OrderBy(f => f.Path.Length).ThenBy(f => f.Path, _resolver.Comparer),
+            _ => group.Files.OrderBy(f => PriorityIndex(f, priorityForms)).ThenBy(f => f.Path.Length).ThenBy(f => f.Path, _resolver.Comparer),
         };
         return ordered.First();
     }
 
-    private int PriorityIndex(DuplicateFile file, IReadOnlyList<string> priority)
+    private int PriorityIndex(DuplicateFile file, IReadOnlyList<List<string>> priorityForms)
     {
-        for (int i = 0; i < priority.Count; i++)
-            if (_resolver.IsSameOrChild(file.Path, priority[i])) return i;
+        for (int i = 0; i < priorityForms.Count; i++)
+            if (MatchesFolder(file.Path, priorityForms[i])) return i;
         return int.MaxValue;
+    }
+
+    private List<List<string>> BuildPriorityForms(IReadOnlyList<string> priorityLocations)
+    {
+        var result = new List<List<string>>(priorityLocations.Count);
+        foreach (string location in priorityLocations)
+        {
+            try { result.Add(ResolveFolderForms(location)); }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                result.Add(new List<string>());
+            }
+        }
+        return result;
+    }
+
+    private List<string> ResolveFolderForms(string folder)
+    {
+        var forms = new List<string> { _resolver.Normalize(folder) };
+        try
+        {
+            string? real = _resolver.ResolveReal(folder);
+            if (real != null && !forms.Contains(real, _resolver.Comparer)) forms.Add(real);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            // ramane forma lexicala normalizata
+        }
+        return forms;
+    }
+
+    private bool MatchesFolder(string filePath, IReadOnlyList<string> folderForms)
+    {
+        foreach (string form in folderForms)
+            if (_resolver.IsSameOrChild(filePath, form)) return true;
+        return false;
     }
 }

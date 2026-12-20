@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Dubluri.Core.Localization;
 using Dubluri.Core.Scanning;
 
 namespace Dubluri.Core.Deletion;
@@ -15,7 +16,7 @@ public sealed class OperationLog : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         bool isNew = !File.Exists(file);
         _writer = new StreamWriter(file, append: true, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true)) { AutoFlush = true };
-        if (isNew) _writer.WriteLine("Data;Cale;Hash;Acțiune;Rezultat");
+        if (isNew) _writer.WriteLine(Loc.Get("Csv_LogHeader"));
     }
 
     public string FilePath { get; }
@@ -39,7 +40,7 @@ public static class ReportExporter
     public static void Write(IReadOnlyList<DuplicateGroup> groups, string file)
     {
         using var writer = new StreamWriter(file, append: false, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-        writer.WriteLine("Grup;Hash SHA-256;Mărime (octeți);Cale;Data modificării;Locație;Protejat;Selectat");
+        writer.WriteLine(Loc.Get("Csv_ReportHeader"));
         for (int i = 0; i < groups.Count; i++)
         {
             foreach (var f in groups[i].Files)
@@ -48,7 +49,7 @@ public static class ReportExporter
                     (i + 1).ToString(CultureInfo.InvariantCulture), Csv.Field(groups[i].Hash),
                     f.Size.ToString(CultureInfo.InvariantCulture), Csv.Field(f.Path),
                     f.LastWriteUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
-                    Csv.Field(f.Location), f.IsProtected ? "da" : "nu", f.IsSelected ? "da" : "nu"));
+                    Csv.Field(f.Location), f.IsProtected ? Loc.Get("Csv_Yes") : Loc.Get("Csv_No"), f.IsSelected ? Loc.Get("Csv_Yes") : Loc.Get("Csv_No")));
             }
         }
     }

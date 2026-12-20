@@ -199,4 +199,27 @@ public sealed class SelectionTests
         Assert.True(a.IsSelected);
         Assert.False(b.IsSelected);
     }
+
+    [Fact]
+    public void Regula_locatie_prioritara_si_selectie_pe_folder_functioneaza_prin_alias()
+    {
+        var r = new FakeResolver();
+        r.Aliases[@"Z:"] = @"D:\Data";
+
+        var inData = Groups.Virtual(@"D:\Data\Arhiva\poza_foarte_lunga.jpg");
+        var inOther = Groups.Virtual(@"D:\Altele\p.jpg");
+        var m = new SelectionManager(new[] { Groups.Of(inData, inOther) }, r);
+
+        m.ApplyRule(KeepRule.PriorityLocation, new[] { @"Z:\Arhiva" });
+        Assert.False(inData.IsSelected);
+        Assert.True(inOther.IsSelected);
+
+        m.ClearAll();
+        var result = m.SelectFolder(@"Z:\Arhiva");
+        Assert.Equal(1, result.Changed);
+        Assert.True(inData.IsSelected);
+        Assert.False(inOther.IsSelected);
+        Assert.Equal(1, m.DeselectFolder(@"Z:\Arhiva"));
+        Assert.False(inData.IsSelected);
+    }
 }

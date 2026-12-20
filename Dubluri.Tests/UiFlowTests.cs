@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Dubluri.App;
 using Dubluri.App.ViewModels;
+using Dubluri.Core.Localization;
 using Dubluri.Core.Settings;
 using Xunit;
 
@@ -24,8 +25,15 @@ public static class HeadlessApp
 public sealed class UiFlowTests : IDisposable
 {
     private readonly TempDir _t = new();
+    private readonly string _previousLanguage = Loc.Language;
 
-    public void Dispose() => _t.Dispose();
+    public UiFlowTests() => Loc.SetLanguage("ro");
+
+    public void Dispose()
+    {
+        Loc.SetLanguage(_previousLanguage);
+        _t.Dispose();
+    }
 
     private sealed class Dialogs : IUserDialogs
     {
@@ -306,5 +314,91 @@ public sealed class UiFlowTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         Assert.Contains("dublu-clic", vm.PreviewNote);
         window.Close();
+    });
+
+    [Fact]
+    public void SettingsStore_sanitizes_null_lists_si_enum_invalid()
+    {
+        string dir = _t.Dir("setari-null");
+        File.WriteAllText(Path.Combine(dir, "settings.json"),
+            """{"ProtectedFolders":null,"SearchLocations":null,"ExcludedSubfolders":null,"EnabledPresets":null,"DeleteMode":99,"MinSizeBytes":-5,"MaxParallelism":100}""");
+        var store = new SettingsStore(dir);
+        var loaded = store.Load();
+        Assert.Null(store.LoadError);
+        Assert.Empty(loaded.ProtectedFolders);
+        Assert.Empty(loaded.SearchLocations);
+        Assert.Equal(Dubluri.Core.Deletion.DeleteMode.RecycleBin, loaded.DeleteMode);
+        Assert.Equal(1, loaded.MinSizeBytes);
+        Assert.Equal(16, loaded.MaxParallelism);
+    }
+
+    [Fact]
+    public Task Selectie_pe_folder_cu_cale_invalida_nu_crapa_si_curata_ghilimelele() => Run(async () =>
+    {
+        string dir = _t.Dir("X");
+        string a = _t.File(@"X\a\f.jpg", "aaa");
+        _t.File(@"Y\f.jpg", "aaa");
+        var (vm, _, window) = Open(new AppSettings { SearchLocations = { dir, Path.Combine(_t.Root, "Y") } });
+        try
+        {
+            await vm.StartScanCommand.ExecuteAsync(null);
+            vm.FolderForSelection = "bad|path<invalid>";
+            vm.SelectFolderCommand.Execute(null);
+            Assert.Contains("invalid", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
+
+            vm.FolderForSelection = $"\"{dir}\"";
+            vm.SelectFolderCommand.Execute(null);
+            Assert.True(Files(vm).First(r => r.Path == a).IsSelected);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Fact]
+    public Task Schimbarea_limbii_en_ro_actualizeaza_interfata_si_se_salveaza() => Run(async () =>
+    {
+        string dir = _t.Dir("X");
+        _t.File(@"X\a.jpg", "aaa");
+        _t.File(@"X\b.jpg", "aaa");
+        var (vm, _, window) = Open(new AppSettings { SearchLocations = { dir }, Language = "ro" });
+        try
+        {
+            await vm.StartScanCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.True(vm.IsRomanian);
+            Assert.Equal("KeepOne", vm.WindowTitle);
+            Assert.Contains("grupuri", vm.SummaryText);
+            Assert.Contains("Grupul 1", vm.Rows.OfType<GroupRow>().First().Title);
+            Assert.Equal("Pauză", vm.PauseButtonText);
+
+            var enBtn = window.FindControl<RadioButton>("EnglishButton");
+            var roBtn = window.FindControl<RadioButton>("RomanianButton");
+            Assert.NotNull(enBtn);
+            Assert.NotNull(roBtn);
+            Assert.True(roBtn!.IsChecked);
+
+            vm.IsEnglish = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(vm.IsEnglish);
+            Assert.False(vm.IsRomanian);
+            Assert.True(enBtn!.IsChecked);
+            Assert.Contains("groups", vm.SummaryText);
+            Assert.Contains("Group 1", vm.Rows.OfType<GroupRow>().First().Title);
+            Assert.Equal("Pause", vm.PauseButtonText);
+            Assert.Contains("\"Language\": \"en\"", File.ReadAllText(Path.Combine(_t.Root, "setari", "settings.json")));
+
+            vm.IsRomanian = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Contains("grupuri", vm.SummaryText);
+            Assert.Contains("Grupul 1", vm.Rows.OfType<GroupRow>().First().Title);
+            Assert.Contains("\"Language\": \"ro\"", File.ReadAllText(Path.Combine(_t.Root, "setari", "settings.json")));
+        }
+        finally
+        {
+            window.Close();
+        }
     });
 }

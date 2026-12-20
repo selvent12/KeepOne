@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="App_Title" xml:space="preserve"><value>KeepOne</value></data>
+  <data name="App_TitleAdmin" xml:space="preserve"><value>KeepOne (administrator)</value></data>
+  <data name="App_AlreadyRunning" xml:space="preserve"><value>KeepOne is already running. Use the open window (check the taskbar).</value></data>
+  <data name="App_WindowsOnly" xml:space="preserve"><value>This version only runs on Windows.</value></data>
+
+  <data name="Lang_En" xml:space="preserve"><value>EN</value></data>
+  <data name="Lang_Ro" xml:space="preserve"><value>RO</value></data>
+  <data name="Lang_Tooltip" xml:space="preserve"><value>Interface language</value></data>
+
+  <data name="Banner_AckSettings" xml:space="preserve"><value>Understood, continue with new settings</value></data>
+  <data name="Banner_Recheck" xml:space="preserve"><value>Recheck</value></data>
+  <data name="Banner_MissingProtected" xml:space="preserve"><value>Inaccessible protected folders: {0}. Deletions are blocked until you reconnect them or remove them from the list.</value></data>
+  <data name="Settings_LoadError" xml:space="preserve"><value>The settings file cannot be read ({0}). The protected folders list is unknown.</value></data>
+
+  <data name="Dialog_Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Dialog_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Close_BusyTitle" xml:space="preserve"><value>Operation in progress</value></data>
+  <data name="Close_BusyMessage" xml:space="preserve"><value>A scan or deletion is currently running. Do you want to stop it and close the application?</value></data>
+  <data name="Close_BusyYes" xml:space="preserve"><value>Stop and close</value></data>
+  <data name="Close_BusyNo" xml:space="preserve"><value>Stay</value></data>
+
+  <data name="Tab_Setup" xml:space="preserve"><value>1. Setup</value></data>
+  <data name="Tab_Results" xml:space="preserve"><value>2. Results</value></data>
+  <data name="Tab_ErrorsAndOps" xml:space="preserve"><value>3. Errors and operations</value></data>
+
+  <data name="Setup_ProtectedFolders" xml:space="preserve"><value>Protected folders</value></data>
+  <data name="Setup_ProtectedHint" xml:space="preserve"><value>Nothing inside these folders and their subfolders is ever deleted, moved, or renamed.</value></data>
+  <data name="Setup_IncludeProtected" xml:space="preserve"><value>Also compare with files in protected folders (as originals)</value></data>
+  <data name="Setup_SearchLocations" xml:space="preserve"><value>Search locations</value></data>
+  <data name="Setup_SearchLocationsHint" xml:space="preserve"><value>Recursive search. The order sets the priority for the “priority location” auto-selection rule.</value></data>
+  <data name="Setup_ExcludeSystem" xml:space="preserve"><value>Exclude system folders (Windows, Program Files, ProgramData, Recycle Bin)</value></data>
+  <data name="Setup_FileTypes" xml:space="preserve"><value>File types</value></data>
+  <data name="Preset_Images" xml:space="preserve"><value>Images</value></data>
+  <data name="Preset_Video" xml:space="preserve"><value>Video</value></data>
+  <data name="Preset_Audio" xml:space="preserve"><value>Audio</value></data>
+  <data name="Preset_Documents" xml:space="preserve"><value>Documents</value></data>
+  <data name="Preset_AllFiles" xml:space="preserve"><value>All files</value></data>
+  <data name="Setup_CustomExtensions" xml:space="preserve"><value>Custom extensions (e.g. dwg, zip):</value></data>
+  <data name="Setup_MinSize" xml:space="preserve"><value>Minimum size (KB, 0 = ignore only empty files)</value></data>
+  <data name="Setup_MaxParallelism" xml:space="preserve"><value>Simultaneous reads (HDD: 1-2, SSD: 4-8)</value></data>
+  <data name="Setup_ExcludedSubfolders" xml:space="preserve"><value>Excluded subfolders</value></data>
+
+  <data name="Action_Add" xml:space="preserve"><value>Add...</value></data>
+  <data name="Action_Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="Action_Up" xml:space="preserve"><value>Up</value></data>
+  <data name="Action_Down" xml:space="preserve"><value>Down</value></data>
+  <data name="Action_ClearCache" xml:space="preserve"><value>Clear hash cache</value></data>
+  <data name="Action_StartScan" xml:space="preserve"><value>Start scan</value></data>
+  <data name="Action_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Action_Pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="Action_Resume" xml:space="preserve"><value>Resume</value></data>
+  <data name="Action_Pause_Tooltip" xml:space="preserve"><value>Temporarily pause the comparison (drives are no longer read). Resumes where it left off.</value></data>
+  <data name="Action_Apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="Action_ClearSelection" xml:space="preserve"><value>Clear selection</value></data>
+  <data name="Action_Browse" xml:space="preserve"><value>Browse...</value></data>
+  <data name="Action_Select" xml:space="preserve"><value>Select</value></data>
+  <data name="Action_Deselect" xml:space="preserve"><value>Deselect</value></data>
+  <data name="Action_Execute" xml:space="preserve"><value>Execute</value></data>
+  <data name="Action_ExportCsv" xml:space="preserve"><value>Export CSV report</value></data>
+  <data name="Action_RevealLocation" xml:space="preserve"><value>Open location</value></data>
+  <data name="Action_RestartElevated" xml:space="preserve"><value>Restart as administrator</value></data>
+
+  <data name="Results_AutoSelectLabel" xml:space="preserve"><value>Auto-select, keep:</value></data>
+  <data name="Rule_PriorityLocation" xml:space="preserve"><value>priority location</value></data>
+  <data name="Rule_Oldest" xml:space="preserve"><value>oldest</value></data>
+  <data name="Rule_Newest" xml:space="preserve"><value>newest</value></data>
+  <data name="Rule_ShortestPath" xml:space="preserve"><value>shortest path</value></data>
+  <data name="Results_SortLabel" xml:space="preserve"><value>Sort:</value></data>
+  <data name="Sort_Recoverable" xml:space="preserve"><value>recoverable space</value></data>
+  <data name="Sort_Count" xml:space="preserve"><value>number of copies</value></data>
+  <data name="Sort_Folder" xml:space="preserve"><value>folder</value></data>
+  <data name="Results_FilterWatermark" xml:space="preserve"><value>Filter by path...</value></data>
+  <data name="Results_HideProtected" xml:space="preserve"><value>Hide copies in protected folders</value></data>
+  <data name="Results_FolderSelectLabel" xml:space="preserve"><value>Select by folder:</value></data>
+  <data name="Results_UseSelectedFolder" xml:space="preserve"><value>File's folder</value></data>
+  <data name="Results_FolderWatermark" xml:space="preserve"><value>Folder (includes subfolders)</value></data>
+  <data name="Results_KeepOneInFolder" xml:space="preserve"><value>If all copies are in the folder, keep one (using the auto-selection rule)</value></data>
+
+  <data name="Group_Title" xml:space="preserve"><value>Group {0}  ·  {1} copies  ·  {2} each  ·  recoverable {3}</value></data>
+  <data name="Group_HasProtected" xml:space="preserve"><value>has protected copy</value></data>
+  <data name="Badge_Protected" xml:space="preserve"><value>PROTECTED</value></data>
+  <data name="Unit_Bytes" xml:space="preserve"><value>bytes</value></data>
+
+  <data name="Summary_NoScan" xml:space="preserve"><value>No scan performed yet.</value></data>
+  <data name="Summary_NoResults" xml:space="preserve"><value>No results.</value></data>
+  <data name="Summary_Groups" xml:space="preserve"><value>{0} groups  ·  total recoverable {1}</value></data>
+  <data name="Summary_Selected" xml:space="preserve"><value>Selected: {0} files  ·  {1}</value></data>
+
+  <data name="Status_CacheCleared" xml:space="preserve"><value>The hash cache has been cleared.</value></data>
+  <data name="Status_ProtectedChanged" xml:space="preserve"><value>The protected folders list changed. Please scan again.</value></data>
+  <data name="Status_RuleApplied" xml:space="preserve"><value>Auto-selection applied. Copies in protected folders are always kept.</value></data>
+  <data name="Status_SelectFolderCount" xml:space="preserve"><value>Selected {0} files from the folder.</value></data>
+  <data name="Status_SelectFolderKeptOne" xml:space="preserve"><value>In {0} groups where all copies are in this folder, one copy was kept using the chosen auto-selection rule.</value></data>
+  <data name="Status_SelectFolderBlocked" xml:space="preserve"><value>{0} groups were left unchanged: the selection would have included all their copies, and at least one must remain in every group.</value></data>
+  <data name="Status_SelectFolderProtected" xml:space="preserve"><value>{0} protected files were skipped.</value></data>
+  <data name="Status_DeselectFolderCount" xml:space="preserve"><value>Deselected {0} files from the folder.</value></data>
+  <data name="Status_InvalidPath" xml:space="preserve"><value>Invalid path: {0}</value></data>
+  <data name="Status_CannotSaveSettings" xml:space="preserve"><value>Cannot save settings: {0}</value></data>
+  <data name="Status_CannotReveal" xml:space="preserve"><value>Cannot open location: {0}</value></data>
+  <data name="Status_FileMissing" xml:space="preserve"><value>The file no longer exists: {0}</value></data>
+  <data name="Status_CannotOpenFile" xml:space="preserve"><value>Cannot open file: {0}</value></data>
+  <data name="Status_ReportSaved" xml:space="preserve"><value>Report saved: {0}</value></data>
+  <data name="Status_LogPath" xml:space="preserve"><value>Log: {0}</value></data>
+
+  <data name="Preview_VideoHint" xml:space="preserve"><value>Video: double-click the file in the list to play it with the default player.</value></data>
+  <data name="Preview_Unsupported" xml:space="preserve"><value>No preview available for this file type.</value></data>
+  <data name="Preview_TooLarge" xml:space="preserve"><value>The file is too large to preview.</value></data>
+  <data name="Preview_Error" xml:space="preserve"><value>The image cannot be displayed.</value></data>
+
+  <data name="Export_Title" xml:space="preserve"><value>Export report</value></data>
+  <data name="Export_DefaultFileName" xml:space="preserve"><value>duplicate-report.csv</value></data>
+  <data name="Export_FailedTitle" xml:space="preserve"><value>Export failed</value></data>
+
+  <data name="Delete_ActionLabel" xml:space="preserve"><value>Action:</value></data>
+  <data name="DeleteMode_RecycleBin" xml:space="preserve"><value>Move to Recycle Bin</value></data>
+  <data name="DeleteMode_Quarantine" xml:space="preserve"><value>Move to quarantine</value></data>
+  <data name="DeleteMode_Permanent" xml:space="preserve"><value>Delete permanently</value></data>
+  <data name="Delete_QuarantineWatermark" xml:space="preserve"><value>Quarantine folder</value></data>
+  <data name="Delete_DryRun" xml:space="preserve"><value>Simulation only</value></data>
+
+  <data name="Dialog_PickProtected" xml:space="preserve"><value>Choose a protected folder</value></data>
+  <data name="Dialog_RemoveProtectedTitle" xml:space="preserve"><value>Remove protection</value></data>
+  <data name="Dialog_RemoveProtectedMessage" xml:space="preserve"><value>This folder will no longer be protected:
+
+{0}</value></data>
+  <data name="Dialog_RemoveProtectedYes" xml:space="preserve"><value>Remove protection</value></data>
+  <data name="Dialog_PickLocation" xml:space="preserve"><value>Choose a search location</value></data>
+  <data name="Dialog_PickExcluded" xml:space="preserve"><value>Choose a subfolder to exclude</value></data>
+  <data name="Dialog_PickSelectionFolder" xml:space="preserve"><value>Choose folder</value></data>
+  <data name="Dialog_PickQuarantine" xml:space="preserve"><value>Choose the quarantine folder</value></data>
+
+  <data name="Dialog_MissingLocationsTitle" xml:space="preserve"><value>Missing locations</value></data>
+  <data name="Dialog_MissingLocationsMessage" xml:space="preserve"><value>Add at least one search location.</value></data>
+  <data name="Dialog_MissingFilterTitle" xml:space="preserve"><value>Missing filter</value></data>
+  <data name="Dialog_MissingFilterMessage" xml:space="preserve"><value>Check at least one file type or “All files”.</value></data>
+  <data name="Dialog_NothingSelectedTitle" xml:space="preserve"><value>Nothing selected</value></data>
+  <data name="Dialog_NothingSelectedMessage" xml:space="preserve"><value>Select the files to remove first.</value></data>
+  <data name="Dialog_DeletionBlockedTitle" xml:space="preserve"><value>Deletions blocked</value></data>
+  <data name="Dialog_DeletionBlockedSettings" xml:space="preserve"><value>The settings could not be read, so the protected folders list is unknown. Resolve the warning banner at the top first.</value></data>
+  <data name="Dialog_MissingQuarantineTitle" xml:space="preserve"><value>Missing folder</value></data>
+  <data name="Dialog_MissingQuarantineMessage" xml:space="preserve"><value>Choose a quarantine folder.</value></data>
+
+  <data name="Dialog_ConfirmTitle" xml:space="preserve"><value>Confirmation</value></data>
+  <data name="Dialog_ConfirmMessage" xml:space="preserve"><value>{0} files ({1}) will be {2}.</value></data>
+  <data name="Dialog_ConfirmYes" xml:space="preserve"><value>Continue</value></data>
+  <data name="Dialog_WhereRecycleBin" xml:space="preserve"><value>moved to the Recycle Bin</value></data>
+  <data name="Dialog_WhereQuarantine" xml:space="preserve"><value>moved to quarantine:
+{0}</value></data>
+  <data name="Dialog_WherePermanent" xml:space="preserve"><value>PERMANENTLY DELETED</value></data>
+  <data name="Dialog_PermanentWarnTitle" xml:space="preserve"><value>Warning: permanent deletion</value></data>
+  <data name="Dialog_PermanentWarnMessage" xml:space="preserve"><value>Files will NOT be recoverable from the Recycle Bin. Are you sure?</value></data>
+  <data name="Dialog_PermanentWarnYes" xml:space="preserve"><value>Yes, delete permanently</value></data>
+  <data name="Dialog_ElevateTitle" xml:space="preserve"><value>Restart as administrator</value></data>
+  <data name="Dialog_ElevateMessage" xml:space="preserve"><value>The application will close and start again with administrator rights. Current results will be lost, but rescanning will be fast thanks to the cache.</value></data>
+  <data name="Dialog_ElevateYes" xml:space="preserve"><value>Restart</value></data>
+  <data name="Dialog_CancelledTitle" xml:space="preserve"><value>Operation cancelled</value></data>
+  <data name="Dialog_CancelledMessage" xml:space="preserve"><value>Some files may already have been processed. Scan again for up-to-date results.</value></data>
+
+  <data name="Progress_Ready" xml:space="preserve"><value>Ready.</value></data>
+  <data name="Progress_Searching" xml:space="preserve"><value>Searching for files...</value></data>
+  <data name="Progress_Enumerating" xml:space="preserve"><value>Searching for files... {0} found{1}</value></data>
+  <data name="Progress_PartialHash" xml:space="preserve"><value>Quick comparison: {0} of {1}{2}</value></data>
+  <data name="Progress_FullHash" xml:space="preserve"><value>Full comparison (SHA-256): {0} of {1}{2}</value></data>
+  <data name="Progress_Finalizing" xml:space="preserve"><value>Preparing results...</value></data>
+  <data name="Progress_PausedSuffix" xml:space="preserve"><value>  –  PAUSED (press Resume)</value></data>
+  <data name="Progress_ScanDone" xml:space="preserve"><value>Scan complete: {0} files, {1} duplicate groups, recoverable {2}.</value></data>
+  <data name="Progress_ScanCancelled" xml:space="preserve"><value>Scan cancelled.</value></data>
+  <data name="Progress_ScanStopped" xml:space="preserve"><value>Scan stopped: {0}</value></data>
+  <data name="Progress_Simulating" xml:space="preserve"><value>Simulating...</value></data>
+  <data name="Progress_Processing" xml:space="preserve"><value>Processing...</value></data>
+  <data name="Progress_ProcessingStep" xml:space="preserve"><value>Processing {0} of {1}...</value></data>
+  <data name="Progress_DryRunResult" xml:space="preserve"><value>Simulation: {0} files would be processed, {1} refused. Nothing was changed.</value></data>
+  <data name="Progress_DeleteResult" xml:space="preserve"><value>Succeeded: {0} ({1})  ·  refused: {2}  ·  errors: {3}</value></data>
+  <data name="Progress_DeleteCancelledResult" xml:space="preserve"><value>Operation cancelled. Succeeded: {0} ({1})  ·  refused: {2}  ·  errors: {3}</value></data>
+  <data name="Progress_DeleteCancelledLog" xml:space="preserve"><value>Operation cancelled. Files processed so far are in the log: {0}</value></data>
+  <data name="Progress_DeleteStopped" xml:space="preserve"><value>Operation stopped: {0}</value></data>
+
+  <data name="Issues_Header" xml:space="preserve"><value>Skipped items during scan. {0}</value></data>
+  <data name="Issues_None" xml:space="preserve"><value>No errors occurred.</value></data>
+  <data name="Issues_Summary" xml:space="preserve"><value>{0} items skipped, including {1} access denied.</value></data>
+  <data name="Ops_LastOperationHeader" xml:space="preserve"><value>Last operation result</value></data>
+  <data name="OpLabel_Done" xml:space="preserve"><value>[done]</value></data>
+  <data name="OpLabel_Simulated" xml:space="preserve"><value>[simulated]</value></data>
+  <data name="OpLabel_Refused" xml:space="preserve"><value>[refused]</value></data>
+  <data name="OpLabel_Failed" xml:space="preserve"><value>[error]</value></data>
+
+  <data name="Selection_LastCopy" xml:space="preserve"><value>You cannot select all copies: at least one copy must remain in every group.</value></data>
+  <data name="Selection_Protected" xml:space="preserve"><value>This file is in a protected folder and cannot be selected.</value></data>
+
+  <data name="ActionName_RecycleBin" xml:space="preserve"><value>Recycle Bin</value></data>
+  <data name="ActionName_Quarantine" xml:space="preserve"><value>Quarantine</value></data>
+  <data name="ActionName_Permanent" xml:space="preserve"><value>Permanent deletion</value></data>
+  <data name="ActionName_DryRun" xml:space="preserve"><value>Simulation: {0}</value></data>
+
+  <data name="Delete_SimulatedMessage" xml:space="preserve"><value>Would have been processed; nothing was modified.</value></data>
+  <data name="Delete_RefuseNoQuarantine" xml:space="preserve"><value>No quarantine folder was chosen.</value></data>
+  <data name="Delete_RefuseQuarantineIsFile" xml:space="preserve"><value>The chosen quarantine path is a file, not a folder.</value></data>
+  <data name="Delete_RefuseQuarantineProtected" xml:space="preserve"><value>The quarantine folder is inside a protected folder.</value></data>
+  <data name="Delete_RefuseMissingProtected" xml:space="preserve"><value>A protected folder is not accessible: {0}</value></data>
+  <data name="Delete_RefuseProtectedFile" xml:space="preserve"><value>The file is inside a protected folder.</value></data>
+  <data name="Delete_RefuseInsideQuarantine" xml:space="preserve"><value>The file is already inside the quarantine folder.</value></data>
+  <data name="Delete_RefuseLastCopy" xml:space="preserve"><value>This is the last copy in the group.</value></data>
+  <data name="Delete_RefuseFileMissing" xml:space="preserve"><value>The file no longer exists.</value></data>
+  <data name="Delete_RefuseFileModified" xml:space="preserve"><value>The file was modified after the scan.</value></data>
+  <data name="Delete_RefuseCannotTrash" xml:space="preserve"><value>The file cannot be moved to the Recycle Bin.</value></data>
+  <data name="Delete_RefuseNoVerifiedCopy" xml:space="preserve"><value>No other identical copy verified byte-by-byte exists.</value></data>
+  <data name="Delete_ErrTargetOutsideQuarantine" xml:space="preserve"><value>The quarantine destination escapes the quarantine folder.</value></data>
+  <data name="Delete_ErrTargetProtected" xml:space="preserve"><value>The quarantine destination is inside a protected folder.</value></data>
+
+  <data name="LogStatus_Done" xml:space="preserve"><value>Succeeded</value></data>
+  <data name="LogStatus_Simulated" xml:space="preserve"><value>Simulated</value></data>
+  <data name="LogStatus_Refused" xml:space="preserve"><value>Refused: {0}</value></data>
+  <data name="LogStatus_Failed" xml:space="preserve"><value>Error: {0}</value></data>
+
+  <data name="Csv_LogHeader" xml:space="preserve"><value>Date;Path;Hash;Action;Result</value></data>
+  <data name="Csv_ReportHeader" xml:space="preserve"><value>Group;SHA-256 Hash;Size (bytes);Path;Modified Date;Location;Protected;Selected</value></data>
+  <data name="Csv_Yes" xml:space="preserve"><value>yes</value></data>
+  <data name="Csv_No" xml:space="preserve"><value>no</value></data>
+
+  <data name="Scan_SkippedCloudOnly" xml:space="preserve"><value>Skipped: file exists only in the cloud.</value></data>
+  <data name="Scan_FileModified" xml:space="preserve"><value>The file was modified during the scan.</value></data>
+
+  <data name="Path_Empty" xml:space="preserve"><value>Empty path.</value></data>
+  <data name="Path_InvalidChars" xml:space="preserve"><value>The path contains invalid characters.</value></data>
+
+  <data name="Trash_VolumeNoLetter" xml:space="preserve"><value>A volume mounted without a drive letter has no Recycle Bin. Use quarantine instead.</value></data>
+  <data name="Trash_Network" xml:space="preserve"><value>Network drives have no Recycle Bin. Use quarantine instead.</value></data>
+  <data name="Trash_Removable" xml:space="preserve"><value>This drive has no Recycle Bin (USB stick). Use quarantine instead.</value></data>
+  <data name="Trash_Unavailable" xml:space="preserve"><value>This drive has no Recycle Bin. Use quarantine instead.</value></data>
+  <data name="Trash_CreateItemFailed" xml:space="preserve"><value>This path cannot be moved to the Recycle Bin (0x{0:X8}). Use quarantine instead.</value></data>
+  <data name="Trash_WouldDeletePermanently" xml:space="preserve"><value>The file cannot go to the Recycle Bin and would have been permanently deleted. Operation cancelled; use quarantine instead.</value></data>
+  <data name="Trash_WindowsRefused" xml:space="preserve"><value>Windows refused the operation (0x{0:X8}).</value></data>
+  <data name="Trash_NotConfirmed" xml:space="preserve"><value>Windows did not confirm the move to the Recycle Bin.</value></data>
+</root>

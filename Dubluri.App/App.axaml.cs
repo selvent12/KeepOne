@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Dubluri.App.ViewModels;
+using Dubluri.Core.Localization;
 using Dubluri.Core.Settings;
 
 namespace Dubluri.App;
@@ -19,7 +20,38 @@ public partial class App : Application
             var window = new MainWindow { DataContext = viewModel };
             viewModel.Dialogs = window;
             desktop.MainWindow = window;
-            window.Closing += (_, _) => viewModel.SaveSettings();
+            bool allowClose = false;
+            bool confirmingClose = false;
+            window.Closing += async (_, e) =>
+            {
+                if (allowClose || !viewModel.IsBusy)
+                {
+                    viewModel.CleanupOnClose();
+                    viewModel.Dispose();
+                    return;
+                }
+                e.Cancel = true;
+                if (confirmingClose) return;
+                confirmingClose = true;
+                try
+                {
+                    bool stop = await window.ConfirmAsync(
+                        Loc.Get("Close_BusyTitle"),
+                        Loc.Get("Close_BusyMessage"),
+                        Loc.Get("Close_BusyYes"),
+                        Loc.Get("Close_BusyNo"),
+                        danger: true);
+                    if (!stop) return;
+                    viewModel.CancelCommand.Execute(null);
+                    await viewModel.WaitWorkFinishedAsync();
+                    allowClose = true;
+                    window.Close();
+                }
+                finally
+                {
+                    confirmingClose = false;
+                }
+            };
         }
         base.OnFrameworkInitializationCompleted();
     }

@@ -1,4 +1,5 @@
 using Dubluri.Core.Deletion;
+using Dubluri.Core.Localization;
 using Dubluri.Core.Platform;
 using Dubluri.Core.Protection;
 using Dubluri.Core.Scanning;
@@ -13,10 +14,14 @@ public sealed class DeletionTests : IDisposable
     private readonly WindowsPathResolver _resolver = new();
     private readonly NtfsFileIdentityService _identity = new();
     private readonly FakeTrash _trash = new();
+    private readonly string _previousLanguage = Loc.Language;
     private OperationLog? _log;
+
+    public DeletionTests() => Loc.SetLanguage("ro");
 
     public void Dispose()
     {
+        Loc.SetLanguage(_previousLanguage);
         _log?.Dispose();
         _t.Dispose();
     }
@@ -247,5 +252,81 @@ public sealed class DeletionTests : IDisposable
         if (!trash.CanTrash(file, out _)) Assert.Skip("Folderul temporar nu e pe o unitate cu Recycle Bin.");
         trash.MoveToTrash(file);
         Assert.False(File.Exists(file));
+    }
+
+    [Theory]
+    [InlineData(@"\\server\share\Poze\a.jpg", @"server_share\Poze\a.jpg")]
+    [InlineData(@"\\server\share\a.jpg", @"server_share\a.jpg")]
+    [InlineData(@"\\?\UNC\server\share\Poze\a.jpg", @"UNC_server_share\Poze\a.jpg")]
+    public void Carantina_cale_UNC_ramane_in_folderul_de_carantina(string source, string expectedRelative)
+    {
+        string q = _t.Dir("Carantina");
+        string target = DeletionService.QuarantineTarget(q, source);
+        Assert.True(_resolver.IsSameOrChild(target, q), $"Target {target} iese din carantina {q}");
+        Assert.Equal(Path.Combine(q, expectedRelative), target);
+    }
+
+    [Fact]
+    public void Carantina_refuza_fisier_deja_in_carantina()
+    {
+        string q = _t.Dir("Carantina");
+        string keeper = _t.File(@"A\f.jpg", "continut");
+        string inQ = _t.File(@"Carantina\sub\f.jpg", "continut");
+        var group = Groups.Of(Groups.OnDisk(keeper), Groups.OnDisk(inQ, selected: true));
+        var report = Service().Execute(new DeletionRequest(new[] { group }, DeleteMode.Quarantine, q, DryRun: false), null, default);
+
+        Assert.Equal(1, report.Count(OperationResult.Refused));
+        Assert.True(File.Exists(inQ));
+    }
+
+    [Fact]
+    public void Carantina_refuza_cale_care_este_fisier()
+    {
+        string notAFolder = _t.File("carantina.txt", "nu e folder");
+        string a = _t.File(@"A\f.jpg", "continut"), b = _t.File(@"B\f.jpg", "continut");
+        var group = Groups.Of(Groups.OnDisk(a), Groups.OnDisk(b, selected: true));
+        var report = Service().Execute(new DeletionRequest(new[] { group }, DeleteMode.Quarantine, notAFolder, DryRun: false), null, default);
+
+        Assert.Equal(1, report.Count(OperationResult.Refused));
+        Assert.True(File.Exists(b));
+    }
+
+    [Fact]
+    public void Stergere_definitiva_sterge_si_fisier_ReadOnly()
+    {
+        string a = _t.File(@"A\f.jpg", "continut"), b = _t.File(@"B\f.jpg", "continut");
+        File.SetAttributes(b, File.GetAttributes(b) | FileAttributes.ReadOnly);
+        var group = Groups.Of(Groups.OnDisk(a), Groups.OnDisk(b, selected: true));
+        var report = Service().Execute(Request(DeleteMode.Permanent, group), null, default);
+
+        Assert.Equal(1, report.Count(OperationResult.Done));
+        Assert.False(File.Exists(b));
+        Assert.True(File.Exists(a));
+    }
+
+    [Fact]
+    public void Anularea_stergerii_returneaza_raport_partial()
+    {
+        string a1 = _t.File(@"A\1.jpg", "continut1"), b1 = _t.File(@"B\1.jpg", "continut1");
+        string a2 = _t.File(@"A\2.jpg", "continut2"), b2 = _t.File(@"B\2.jpg", "continut2");
+        var g1 = Groups.Of(Groups.OnDisk(a1), Groups.OnDisk(b1, selected: true));
+        var g2 = Groups.Of(Groups.OnDisk(a2), Groups.OnDisk(b2, selected: true));
+
+        using var cts = new CancellationTokenSource();
+        var progress = new CancelAfterFirstProgress(cts);
+        var report = Service().Execute(Request(DeleteMode.Permanent, g1, g2), progress, cts.Token);
+
+        Assert.True(report.WasCancelled);
+        Assert.Equal(1, report.Count(OperationResult.Done));
+        Assert.False(File.Exists(b1));
+        Assert.True(File.Exists(b2));
+    }
+
+    private sealed class CancelAfterFirstProgress(CancellationTokenSource cts) : IProgress<DeletionProgress>
+    {
+        public void Report(DeletionProgress value)
+        {
+            if (value.Done == 2) cts.Cancel();
+        }
     }
 }

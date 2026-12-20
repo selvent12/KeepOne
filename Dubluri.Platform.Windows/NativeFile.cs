@@ -64,12 +64,12 @@ internal static class NativeFile
     {
         var buffer = new StringBuilder(1024);
         uint length = GetFinalPathNameByHandleW(handle, buffer, (uint)buffer.Capacity, 0);
-        if (length > buffer.Capacity)
+        if (length >= buffer.Capacity)
         {
             buffer.EnsureCapacity((int)length + 1);
             length = GetFinalPathNameByHandleW(handle, buffer, (uint)buffer.Capacity, 0);
         }
-        return length == 0 ? null : buffer.ToString();
+        return length == 0 || length >= buffer.Capacity ? null : buffer.ToString();
     }
 
     public static (ulong Volume, ulong High, ulong Low)? GetFileId(SafeFileHandle handle)

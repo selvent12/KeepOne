@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using Dubluri.Core.Localization;
 
 namespace Dubluri.Platform.Windows;
 
@@ -48,28 +49,31 @@ public sealed class SingleInstance : IDisposable
         return null;
     }
 
-    /// <summary>Aduce in fata fereastra instantei deja pornite. false daca nu a gasit-o.</summary>
+    /// <summary>Aduce in fata fereastra instantei deja pornite. false daca nu a gasit-o sau nu poate fi activata.</summary>
     public static bool ActivateExisting()
     {
         using var current = Process.GetCurrentProcess();
-        foreach (var p in Process.GetProcessesByName(current.ProcessName))
+        var processes = Process.GetProcessesByName(current.ProcessName);
+        try
         {
-            using (p)
+            foreach (var p in processes)
             {
-                if (p.Id == current.Id) continue;
+                if (p.Id == current.Id || p.SessionId != current.SessionId) continue;
                 IntPtr hwnd = p.MainWindowHandle;
                 if (hwnd == IntPtr.Zero) continue;
                 if (IsIconic(hwnd)) ShowWindow(hwnd, SW_RESTORE);
-                SetForegroundWindow(hwnd);
-                return true;
+                return SetForegroundWindow(hwnd);
             }
+            return false;
         }
-        return false;
+        finally
+        {
+            foreach (var p in processes) p.Dispose();
+        }
     }
 
     public static void ShowAlreadyRunning() =>
-        MessageBoxW(IntPtr.Zero, "KeepOne rulează deja. Folosește fereastra deschisă (verifică bara de activități).",
-                    "KeepOne", MB_OK | MB_ICONINFORMATION);
+        MessageBoxW(IntPtr.Zero, Loc.Get("App_AlreadyRunning"), Loc.Get("App_Title"), MB_OK | MB_ICONINFORMATION);
 
     public void Dispose()
     {

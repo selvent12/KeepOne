@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="App_Title" xml:space="preserve"><value>KeepOne</value></data>
+  <data name="App_TitleAdmin" xml:space="preserve"><value>KeepOne (administrator)</value></data>
+  <data name="App_AlreadyRunning" xml:space="preserve"><value>KeepOne rulează deja. Folosește fereastra deschisă (verifică bara de activități).</value></data>
+  <data name="App_WindowsOnly" xml:space="preserve"><value>Această versiune funcționează doar pe Windows.</value></data>
+
+  <data name="Lang_En" xml:space="preserve"><value>EN</value></data>
+  <data name="Lang_Ro" xml:space="preserve"><value>RO</value></data>
+  <data name="Lang_Tooltip" xml:space="preserve"><value>Limba interfeței</value></data>
+
+  <data name="Banner_AckSettings" xml:space="preserve"><value>Am înțeles, continui cu setări noi</value></data>
+  <data name="Banner_Recheck" xml:space="preserve"><value>Reverifică</value></data>
+  <data name="Banner_MissingProtected" xml:space="preserve"><value>Foldere protejate inaccesibile: {0}. Ștergerile sunt blocate până când le reconectezi sau le scoți din listă.</value></data>
+  <data name="Settings_LoadError" xml:space="preserve"><value>Fișierul de setări nu poate fi citit ({0}). Lista folderelor protejate este necunoscută.</value></data>
+
+  <data name="Dialog_Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Dialog_Cancel" xml:space="preserve"><value>Renunță</value></data>
+  <data name="Close_BusyTitle" xml:space="preserve"><value>Operație în curs</value></data>
+  <data name="Close_BusyMessage" xml:space="preserve"><value>O scanare sau o ștergere este în curs. Vrei să o oprești și să închizi aplicația?</value></data>
+  <data name="Close_BusyYes" xml:space="preserve"><value>Oprește și închide</value></data>
+  <data name="Close_BusyNo" xml:space="preserve"><value>Rămâi</value></data>
+
+  <data name="Tab_Setup" xml:space="preserve"><value>1. Configurare</value></data>
+  <data name="Tab_Results" xml:space="preserve"><value>2. Rezultate</value></data>
+  <data name="Tab_ErrorsAndOps" xml:space="preserve"><value>3. Erori și operații</value></data>
+
+  <data name="Setup_ProtectedFolders" xml:space="preserve"><value>Foldere protejate</value></data>
+  <data name="Setup_ProtectedHint" xml:space="preserve"><value>Din aceste foldere și subfolderele lor nu se șterge, nu se mută și nu se redenumește nimic, niciodată.</value></data>
+  <data name="Setup_IncludeProtected" xml:space="preserve"><value>Compară și cu fișierele din folderele protejate (ca originale)</value></data>
+  <data name="Setup_SearchLocations" xml:space="preserve"><value>Locații de căutare</value></data>
+  <data name="Setup_SearchLocationsHint" xml:space="preserve"><value>Căutare recursivă. Ordinea dă prioritatea pentru auto-selecția „locație prioritară”.</value></data>
+  <data name="Setup_ExcludeSystem" xml:space="preserve"><value>Exclude folderele de sistem (Windows, Program Files, ProgramData, coș)</value></data>
+  <data name="Setup_FileTypes" xml:space="preserve"><value>Tipuri de fișiere</value></data>
+  <data name="Preset_Images" xml:space="preserve"><value>Imagini</value></data>
+  <data name="Preset_Video" xml:space="preserve"><value>Video</value></data>
+  <data name="Preset_Audio" xml:space="preserve"><value>Audio</value></data>
+  <data name="Preset_Documents" xml:space="preserve"><value>Documente</value></data>
+  <data name="Preset_AllFiles" xml:space="preserve"><value>Toate fișierele</value></data>
+  <data name="Setup_CustomExtensions" xml:space="preserve"><value>Extensii personalizate (ex. dwg, zip):</value></data>
+  <data name="Setup_MinSize" xml:space="preserve"><value>Mărime minimă (KB, 0 = ignoră doar fișierele goale)</value></data>
+  <data name="Setup_MaxParallelism" xml:space="preserve"><value>Citiri simultane (HDD: 1-2, SSD: 4-8)</value></data>
+  <data name="Setup_ExcludedSubfolders" xml:space="preserve"><value>Subfoldere excluse</value></data>
+
+  <data name="Action_Add" xml:space="preserve"><value>Adaugă...</value></data>
+  <data name="Action_Remove" xml:space="preserve"><value>Elimină</value></data>
+  <data name="Action_Up" xml:space="preserve"><value>Sus</value></data>
+  <data name="Action_Down" xml:space="preserve"><value>Jos</value></data>
+  <data name="Action_ClearCache" xml:space="preserve"><value>Golește cache-ul de hash-uri</value></data>
+  <data name="Action_StartScan" xml:space="preserve"><value>Pornește scanarea</value></data>
+  <data name="Action_Cancel" xml:space="preserve"><value>Anulează</value></data>
+  <data name="Action_Pause" xml:space="preserve"><value>Pauză</value></data>
+  <data name="Action_Resume" xml:space="preserve"><value>Continuă</value></data>
+  <data name="Action_Pause_Tooltip" xml:space="preserve"><value>Oprește temporar comparația (discurile nu mai sunt citite). Continuă de unde a rămas.</value></data>
+  <data name="Action_Apply" xml:space="preserve"><value>Aplică</value></data>
+  <data name="Action_ClearSelection" xml:space="preserve"><value>Golește selecția</value></data>
+  <data name="Action_Browse" xml:space="preserve"><value>Alege...</value></data>
+  <data name="Action_Select" xml:space="preserve"><value>Selectează</value></data>
+  <data name="Action_Deselect" xml:space="preserve"><value>Deselectează</value></data>
+  <data name="Action_Execute" xml:space="preserve"><value>Execută</value></data>
+  <data name="Action_ExportCsv" xml:space="preserve"><value>Exportă raport CSV</value></data>
+  <data name="Action_RevealLocation" xml:space="preserve"><value>Deschide locația</value></data>
+  <data name="Action_RestartElevated" xml:space="preserve"><value>Repornește ca administrator</value></data>
+
+  <data name="Results_AutoSelectLabel" xml:space="preserve"><value>Auto-selecție, păstrează:</value></data>
+  <data name="Rule_PriorityLocation" xml:space="preserve"><value>locația prioritară</value></data>
+  <data name="Rule_Oldest" xml:space="preserve"><value>cea mai veche</value></data>
+  <data name="Rule_Newest" xml:space="preserve"><value>cea mai nouă</value></data>
+  <data name="Rule_ShortestPath" xml:space="preserve"><value>calea cea mai scurtă</value></data>
+  <data name="Results_SortLabel" xml:space="preserve"><value>Sortare:</value></data>
+  <data name="Sort_Recoverable" xml:space="preserve"><value>spațiu recuperabil</value></data>
+  <data name="Sort_Count" xml:space="preserve"><value>număr de copii</value></data>
+  <data name="Sort_Folder" xml:space="preserve"><value>folder</value></data>
+  <data name="Results_FilterWatermark" xml:space="preserve"><value>Filtru după cale...</value></data>
+  <data name="Results_HideProtected" xml:space="preserve"><value>Ascunde copiile din folderele protejate</value></data>
+  <data name="Results_FolderSelectLabel" xml:space="preserve"><value>Selecție pe folder:</value></data>
+  <data name="Results_UseSelectedFolder" xml:space="preserve"><value>Folderul fișierului</value></data>
+  <data name="Results_FolderWatermark" xml:space="preserve"><value>Folderul (include subfolderele)</value></data>
+  <data name="Results_KeepOneInFolder" xml:space="preserve"><value>Dacă toate copiile sunt în folder, păstrează una (după regula de auto-selecție)</value></data>
+
+  <data name="Group_Title" xml:space="preserve"><value>Grupul {0}  ·  {1} copii  ·  {2} fiecare  ·  recuperabil {3}</value></data>
+  <data name="Group_HasProtected" xml:space="preserve"><value>are copie protejată</value></data>
+  <data name="Badge_Protected" xml:space="preserve"><value>PROTEJAT</value></data>
+  <data name="Unit_Bytes" xml:space="preserve"><value>octeți</value></data>
+
+  <data name="Summary_NoScan" xml:space="preserve"><value>Nicio scanare efectuată.</value></data>
+  <data name="Summary_NoResults" xml:space="preserve"><value>Nu există rezultate.</value></data>
+  <data name="Summary_Groups" xml:space="preserve"><value>{0} grupuri  ·  total recuperabil {1}</value></data>
+  <data name="Summary_Selected" xml:space="preserve"><value>Selectate: {0} fișiere  ·  {1}</value></data>
+
+  <data name="Status_CacheCleared" xml:space="preserve"><value>Cache-ul de hash-uri a fost golit.</value></data>
+  <data name="Status_ProtectedChanged" xml:space="preserve"><value>Lista folderelor protejate s-a schimbat. Scanează din nou.</value></data>
+  <data name="Status_RuleApplied" xml:space="preserve"><value>Auto-selecție aplicată. Copiile din folderele protejate sunt întotdeauna păstrate.</value></data>
+  <data name="Status_SelectFolderCount" xml:space="preserve"><value>Selectate {0} fișiere din folder.</value></data>
+  <data name="Status_SelectFolderKeptOne" xml:space="preserve"><value>În {0} grupuri cu toate copiile în acest folder s-a păstrat câte una, după regula de auto-selecție aleasă.</value></data>
+  <data name="Status_SelectFolderBlocked" xml:space="preserve"><value>{0} grupuri au fost lăsate neschimbate: selecția ar fi cuprins toate copiile lor, iar în fiecare grup trebuie să rămână cel puțin una.</value></data>
+  <data name="Status_SelectFolderProtected" xml:space="preserve"><value>{0} fișiere protejate au fost sărite.</value></data>
+  <data name="Status_DeselectFolderCount" xml:space="preserve"><value>Deselectate {0} fișiere din folder.</value></data>
+  <data name="Status_InvalidPath" xml:space="preserve"><value>Cale invalidă: {0}</value></data>
+  <data name="Status_CannotSaveSettings" xml:space="preserve"><value>Nu pot salva setările: {0}</value></data>
+  <data name="Status_CannotReveal" xml:space="preserve"><value>Nu pot deschide locația: {0}</value></data>
+  <data name="Status_FileMissing" xml:space="preserve"><value>Fișierul nu mai există: {0}</value></data>
+  <data name="Status_CannotOpenFile" xml:space="preserve"><value>Nu pot deschide fișierul: {0}</value></data>
+  <data name="Status_ReportSaved" xml:space="preserve"><value>Raport salvat: {0}</value></data>
+  <data name="Status_LogPath" xml:space="preserve"><value>Jurnal: {0}</value></data>
+
+  <data name="Preview_VideoHint" xml:space="preserve"><value>Video: dublu-clic pe fișier în listă pentru a-l reda cu playerul implicit.</value></data>
+  <data name="Preview_Unsupported" xml:space="preserve"><value>Fără previzualizare pentru acest tip de fișier.</value></data>
+  <data name="Preview_TooLarge" xml:space="preserve"><value>Fișierul este prea mare pentru previzualizare.</value></data>
+  <data name="Preview_Error" xml:space="preserve"><value>Imaginea nu poate fi afișată.</value></data>
+
+  <data name="Export_Title" xml:space="preserve"><value>Exportă raportul</value></data>
+  <data name="Export_DefaultFileName" xml:space="preserve"><value>raport-duplicate.csv</value></data>
+  <data name="Export_FailedTitle" xml:space="preserve"><value>Export eșuat</value></data>
+
+  <data name="Delete_ActionLabel" xml:space="preserve"><value>Acțiune:</value></data>
+  <data name="DeleteMode_RecycleBin" xml:space="preserve"><value>Mută în Recycle Bin</value></data>
+  <data name="DeleteMode_Quarantine" xml:space="preserve"><value>Mută în carantină</value></data>
+  <data name="DeleteMode_Permanent" xml:space="preserve"><value>Ștergere definitivă</value></data>
+  <data name="Delete_QuarantineWatermark" xml:space="preserve"><value>Folder carantină</value></data>
+  <data name="Delete_DryRun" xml:space="preserve"><value>Doar simulare</value></data>
+
+  <data name="Dialog_PickProtected" xml:space="preserve"><value>Alege un folder protejat</value></data>
+  <data name="Dialog_RemoveProtectedTitle" xml:space="preserve"><value>Elimină protecția</value></data>
+  <data name="Dialog_RemoveProtectedMessage" xml:space="preserve"><value>Folderul nu va mai fi protejat:
+
+{0}</value></data>
+  <data name="Dialog_RemoveProtectedYes" xml:space="preserve"><value>Elimină protecția</value></data>
+  <data name="Dialog_PickLocation" xml:space="preserve"><value>Alege o locație de căutare</value></data>
+  <data name="Dialog_PickExcluded" xml:space="preserve"><value>Alege un subfolder de exclus</value></data>
+  <data name="Dialog_PickSelectionFolder" xml:space="preserve"><value>Alege folderul</value></data>
+  <data name="Dialog_PickQuarantine" xml:space="preserve"><value>Alege folderul de carantină</value></data>
+
+  <data name="Dialog_MissingLocationsTitle" xml:space="preserve"><value>Lipsesc locații</value></data>
+  <data name="Dialog_MissingLocationsMessage" xml:space="preserve"><value>Adaugă cel puțin o locație de căutare.</value></data>
+  <data name="Dialog_MissingFilterTitle" xml:space="preserve"><value>Lipsește filtrul</value></data>
+  <data name="Dialog_MissingFilterMessage" xml:space="preserve"><value>Bifează cel puțin un tip de fișier sau „Toate fișierele”.</value></data>
+  <data name="Dialog_NothingSelectedTitle" xml:space="preserve"><value>Nimic selectat</value></data>
+  <data name="Dialog_NothingSelectedMessage" xml:space="preserve"><value>Selectează întâi fișierele de eliminat.</value></data>
+  <data name="Dialog_DeletionBlockedTitle" xml:space="preserve"><value>Ștergeri blocate</value></data>
+  <data name="Dialog_DeletionBlockedSettings" xml:space="preserve"><value>Setările nu au putut fi citite, deci lista folderelor protejate este necunoscută. Clarifică situația din bannerul de sus.</value></data>
+  <data name="Dialog_MissingQuarantineTitle" xml:space="preserve"><value>Lipsește folderul</value></data>
+  <data name="Dialog_MissingQuarantineMessage" xml:space="preserve"><value>Alege folderul de carantină.</value></data>
+
+  <data name="Dialog_ConfirmTitle" xml:space="preserve"><value>Confirmare</value></data>
+  <data name="Dialog_ConfirmMessage" xml:space="preserve"><value>{0} fișiere ({1}) vor fi {2}.</value></data>
+  <data name="Dialog_ConfirmYes" xml:space="preserve"><value>Continuă</value></data>
+  <data name="Dialog_WhereRecycleBin" xml:space="preserve"><value>mutate în Recycle Bin</value></data>
+  <data name="Dialog_WhereQuarantine" xml:space="preserve"><value>mutate în carantină:
+{0}</value></data>
+  <data name="Dialog_WherePermanent" xml:space="preserve"><value>ȘTERSE DEFINITIV</value></data>
+  <data name="Dialog_PermanentWarnTitle" xml:space="preserve"><value>Atenție: ștergere definitivă</value></data>
+  <data name="Dialog_PermanentWarnMessage" xml:space="preserve"><value>Fișierele NU vor putea fi recuperate din Recycle Bin. Ești sigur?</value></data>
+  <data name="Dialog_PermanentWarnYes" xml:space="preserve"><value>Da, șterge definitiv</value></data>
+  <data name="Dialog_ElevateTitle" xml:space="preserve"><value>Repornește ca administrator</value></data>
+  <data name="Dialog_ElevateMessage" xml:space="preserve"><value>Aplicația se închide și pornește din nou cu drepturi de administrator. Rezultatele curente se pierd, dar rescanarea va fi rapidă datorită cache-ului.</value></data>
+  <data name="Dialog_ElevateYes" xml:space="preserve"><value>Repornește</value></data>
+  <data name="Dialog_CancelledTitle" xml:space="preserve"><value>Operație anulată</value></data>
+  <data name="Dialog_CancelledMessage" xml:space="preserve"><value>Unele fișiere pot fi deja procesate. Scanează din nou pentru rezultate actuale.</value></data>
+
+  <data name="Progress_Ready" xml:space="preserve"><value>Gata.</value></data>
+  <data name="Progress_Searching" xml:space="preserve"><value>Se caută fișierele...</value></data>
+  <data name="Progress_Enumerating" xml:space="preserve"><value>Se caută fișierele... {0} găsite{1}</value></data>
+  <data name="Progress_PartialHash" xml:space="preserve"><value>Comparație rapidă: {0} din {1}{2}</value></data>
+  <data name="Progress_FullHash" xml:space="preserve"><value>Comparație completă (SHA-256): {0} din {1}{2}</value></data>
+  <data name="Progress_Finalizing" xml:space="preserve"><value>Se pregătesc rezultatele...</value></data>
+  <data name="Progress_PausedSuffix" xml:space="preserve"><value>  –  ÎN PAUZĂ (apasă Continuă)</value></data>
+  <data name="Progress_ScanDone" xml:space="preserve"><value>Scanare terminată: {0} fișiere, {1} grupuri de duplicate, recuperabil {2}.</value></data>
+  <data name="Progress_ScanCancelled" xml:space="preserve"><value>Scanare anulată.</value></data>
+  <data name="Progress_ScanStopped" xml:space="preserve"><value>Scanarea s-a oprit: {0}</value></data>
+  <data name="Progress_Simulating" xml:space="preserve"><value>Simulare...</value></data>
+  <data name="Progress_Processing" xml:space="preserve"><value>Se procesează...</value></data>
+  <data name="Progress_ProcessingStep" xml:space="preserve"><value>Se procesează {0} din {1}...</value></data>
+  <data name="Progress_DryRunResult" xml:space="preserve"><value>Simulare: {0} fișiere ar fi procesate, {1} refuzate. Nu s-a modificat nimic.</value></data>
+  <data name="Progress_DeleteResult" xml:space="preserve"><value>Reușite: {0} ({1})  ·  refuzate: {2}  ·  erori: {3}</value></data>
+  <data name="Progress_DeleteCancelledResult" xml:space="preserve"><value>Operație anulată. Reușite: {0} ({1})  ·  refuzate: {2}  ·  erori: {3}</value></data>
+  <data name="Progress_DeleteCancelledLog" xml:space="preserve"><value>Operație anulată. Fișierele procesate până acum sunt în jurnal: {0}</value></data>
+  <data name="Progress_DeleteStopped" xml:space="preserve"><value>Operația s-a oprit: {0}</value></data>
+
+  <data name="Issues_Header" xml:space="preserve"><value>Elemente sărite la scanare. {0}</value></data>
+  <data name="Issues_None" xml:space="preserve"><value>Nu au fost erori.</value></data>
+  <data name="Issues_Summary" xml:space="preserve"><value>{0} elemente sărite, dintre care {1} cu acces refuzat.</value></data>
+  <data name="Ops_LastOperationHeader" xml:space="preserve"><value>Rezultatul ultimei operații</value></data>
+  <data name="OpLabel_Done" xml:space="preserve"><value>[reușit]</value></data>
+  <data name="OpLabel_Simulated" xml:space="preserve"><value>[simulat]</value></data>
+  <data name="OpLabel_Refused" xml:space="preserve"><value>[refuzat]</value></data>
+  <data name="OpLabel_Failed" xml:space="preserve"><value>[eroare]</value></data>
+
+  <data name="Selection_LastCopy" xml:space="preserve"><value>Nu poți selecta toate copiile: în fiecare grup trebuie să rămână cel puțin o copie.</value></data>
+  <data name="Selection_Protected" xml:space="preserve"><value>Fișierul este într-un folder protejat și nu poate fi selectat.</value></data>
+
+  <data name="ActionName_RecycleBin" xml:space="preserve"><value>Recycle Bin</value></data>
+  <data name="ActionName_Quarantine" xml:space="preserve"><value>Carantină</value></data>
+  <data name="ActionName_Permanent" xml:space="preserve"><value>Ștergere definitivă</value></data>
+  <data name="ActionName_DryRun" xml:space="preserve"><value>Simulare: {0}</value></data>
+
+  <data name="Delete_SimulatedMessage" xml:space="preserve"><value>Ar fi fost procesat; nu s-a modificat nimic.</value></data>
+  <data name="Delete_RefuseNoQuarantine" xml:space="preserve"><value>Nu a fost ales un folder de carantină.</value></data>
+  <data name="Delete_RefuseQuarantineIsFile" xml:space="preserve"><value>Calea aleasă pentru carantină este un fișier, nu un folder.</value></data>
+  <data name="Delete_RefuseQuarantineProtected" xml:space="preserve"><value>Folderul de carantină este într-un folder protejat.</value></data>
+  <data name="Delete_RefuseMissingProtected" xml:space="preserve"><value>Un folder protejat nu este accesibil: {0}</value></data>
+  <data name="Delete_RefuseProtectedFile" xml:space="preserve"><value>Fișierul este într-un folder protejat.</value></data>
+  <data name="Delete_RefuseInsideQuarantine" xml:space="preserve"><value>Fișierul se află deja în folderul de carantină.</value></data>
+  <data name="Delete_RefuseLastCopy" xml:space="preserve"><value>Este ultima copie din grup.</value></data>
+  <data name="Delete_RefuseFileMissing" xml:space="preserve"><value>Fișierul nu mai există.</value></data>
+  <data name="Delete_RefuseFileModified" xml:space="preserve"><value>Fișierul s-a modificat după scanare.</value></data>
+  <data name="Delete_RefuseCannotTrash" xml:space="preserve"><value>Fișierul nu poate fi trimis în Recycle Bin.</value></data>
+  <data name="Delete_RefuseNoVerifiedCopy" xml:space="preserve"><value>Nu există o altă copie identică verificată octet cu octet.</value></data>
+  <data name="Delete_ErrTargetOutsideQuarantine" xml:space="preserve"><value>Destinația carantinei iese din folderul de carantină.</value></data>
+  <data name="Delete_ErrTargetProtected" xml:space="preserve"><value>Destinația carantinei se află într-un folder protejat.</value></data>
+
+  <data name="LogStatus_Done" xml:space="preserve"><value>Reușit</value></data>
+  <data name="LogStatus_Simulated" xml:space="preserve"><value>Simulat</value></data>
+  <data name="LogStatus_Refused" xml:space="preserve"><value>Refuzat: {0}</value></data>
+  <data name="LogStatus_Failed" xml:space="preserve"><value>Eroare: {0}</value></data>
+
+  <data name="Csv_LogHeader" xml:space="preserve"><value>Data;Cale;Hash;Acțiune;Rezultat</value></data>
+  <data name="Csv_ReportHeader" xml:space="preserve"><value>Grup;Hash SHA-256;Mărime (octeți);Cale;Data modificării;Locație;Protejat;Selectat</value></data>
+  <data name="Csv_Yes" xml:space="preserve"><value>da</value></data>
+  <data name="Csv_No" xml:space="preserve"><value>nu</value></data>
+
+  <data name="Scan_SkippedCloudOnly" xml:space="preserve"><value>Sărit: fișierul există doar în cloud.</value></data>
+  <data name="Scan_FileModified" xml:space="preserve"><value>Fișierul s-a modificat în timpul scanării.</value></data>
+
+  <data name="Path_Empty" xml:space="preserve"><value>Cale goală.</value></data>
+  <data name="Path_InvalidChars" xml:space="preserve"><value>Calea conține caractere nepermise.</value></data>
+
+  <data name="Trash_VolumeNoLetter" xml:space="preserve"><value>Volumul montat fără literă nu are Recycle Bin. Folosește carantina.</value></data>
+  <data name="Trash_Network" xml:space="preserve"><value>Unitățile de rețea nu au Recycle Bin. Folosește carantina.</value></data>
+  <data name="Trash_Removable" xml:space="preserve"><value>Unitatea aceasta nu are Recycle Bin (stick USB). Folosește carantina.</value></data>
+  <data name="Trash_Unavailable" xml:space="preserve"><value>Unitatea aceasta nu are Recycle Bin. Folosește carantina.</value></data>
+  <data name="Trash_CreateItemFailed" xml:space="preserve"><value>Calea nu poate fi trimisă în Recycle Bin (0x{0:X8}). Folosește carantina.</value></data>
+  <data name="Trash_WouldDeletePermanently" xml:space="preserve"><value>Fișierul nu poate ajunge în Recycle Bin, ar fi fost șters definitiv. Operația a fost anulată; folosește carantina.</value></data>
+  <data name="Trash_WindowsRefused" xml:space="preserve"><value>Windows a refuzat operația (0x{0:X8}).</value></data>
+  <data name="Trash_NotConfirmed" xml:space="preserve"><value>Windows nu a confirmat mutarea în Recycle Bin.</value></data>
+</root>

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Dubluri.Core.Deletion;
+using Dubluri.Core.Localization;
 
 namespace Dubluri.Core.Settings;
 
@@ -21,6 +22,30 @@ public sealed class AppSettings
     public int MaxParallelism { get; set; } = 2;
     public DeleteMode DeleteMode { get; set; } = DeleteMode.RecycleBin;
     public string QuarantineFolder { get; set; } = "";
+    /// <summary>"en" / "ro"; null = limba sistemului de operare.</summary>
+    public string? Language { get; set; }
+
+    public void Sanitize()
+    {
+        ProtectedFolders = CleanList(ProtectedFolders);
+        SearchLocations = CleanList(SearchLocations);
+        ExcludedSubfolders = CleanList(ExcludedSubfolders);
+        EnabledPresets = CleanList(EnabledPresets);
+        CustomExtensions ??= "";
+        QuarantineFolder ??= "";
+        if (MinSizeBytes < 0) MinSizeBytes = 1;
+        MaxParallelism = Math.Clamp(MaxParallelism, 1, 16);
+        if (!Enum.IsDefined(DeleteMode)) DeleteMode = DeleteMode.RecycleBin;
+        Language = Language?.Trim().ToLowerInvariant() switch
+        {
+            "en" or "en-us" => "en",
+            "ro" or "ro-ro" => "ro",
+            _ => null,
+        };
+    }
+
+    private static List<string> CleanList(List<string>? list) =>
+        list == null ? new List<string>() : list.Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
 }
 
 /// <summary>Setarile, cache-ul si jurnalele stau intr-un singur folder din profilul utilizatorului.</summary>
@@ -38,25 +63,29 @@ public sealed class SettingsStore
     public string CacheFile => Path.Combine(Directory, "hashcache.bin");
     public string LogDirectory => Path.Combine(Directory, "jurnale");
 
+    private string? _loadErrorDetail;
+
     /// <summary>
     /// Mesaj daca fisierul de setari exista dar nu poate fi citit. Lista folderelor protejate
     /// e necunoscuta in acest caz, deci aplicatia nu trebuie sa permita stergeri pana la clarificare.
     /// </summary>
-    public string? LoadError { get; private set; }
+    public string? LoadError => _loadErrorDetail == null ? null : Loc.Format("Settings_LoadError", _loadErrorDetail);
 
-    public void AcknowledgeLoadError() => LoadError = null;
+    public void AcknowledgeLoadError() => _loadErrorDetail = null;
 
     public AppSettings Load()
     {
-        LoadError = null;
+        _loadErrorDetail = null;
         if (!File.Exists(SettingsFile)) return new AppSettings();
         try
         {
-            return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(SettingsFile), Options) ?? throw new JsonException("fișier gol");
+            var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(SettingsFile), Options) ?? throw new JsonException("empty file");
+            settings.Sanitize();
+            return settings;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
-            LoadError = $"Fișierul de setări nu poate fi citit ({ex.Message}). Lista folderelor protejate este necunoscută.";
+            _loadErrorDetail = ex.Message;
             try { File.Copy(SettingsFile, SettingsFile + ".stricat", overwrite: true); } catch (Exception) { /* nu conteaza */ }
             return new AppSettings();
         }

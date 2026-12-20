@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Security.Principal;
+using Dubluri.Core.Localization;
 using Dubluri.Core.Platform;
 
 namespace Dubluri.Platform.Windows;
@@ -13,11 +14,20 @@ public sealed class WindowsPathResolver : IPathResolver
 
     public string Normalize(string path)
     {
-        if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("Cale goală.", nameof(path));
+        if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException(Loc.Get("Path_Empty"), nameof(path));
 
         string p = path;
+        if (p.StartsWith(@"\\?\Volume{", StringComparison.OrdinalIgnoreCase))
+        {
+            p = p.Replace('/', '\\');
+            string? volRoot = Path.GetPathRoot(p);
+            return p.Length > (volRoot?.Length ?? 0) ? p.TrimEnd('\\') : p;
+        }
         if (p.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase)) p = @"\\" + p[8..];
         else if (p.StartsWith(@"\\?\", StringComparison.Ordinal) || p.StartsWith(@"\\.\", StringComparison.Ordinal)) p = p[4..];
+
+        if (p.IndexOfAny(['<', '>', '|', '"', '*', '?', '\0']) >= 0)
+            throw new ArgumentException(Loc.Get("Path_InvalidChars"), nameof(path));
 
         p = Path.GetFullPath(p);
         string? root = Path.GetPathRoot(p);
@@ -91,11 +101,13 @@ public sealed class WindowsElevationService : IElevationService
         {
             // folderul de setari se transmite explicit: elevarea cu alt cont ar avea alt %AppData%,
             // deci alta lista de foldere protejate (eventual goala)
-            Process.Start(new ProcessStartInfo(Environment.ProcessPath!)
+            string dir = Path.TrimEndingDirectorySeparator(settingsDirectory);
+            if (dir.EndsWith('\\')) dir += "\\";
+            using var _ = Process.Start(new ProcessStartInfo(Environment.ProcessPath!)
             {
                 UseShellExecute = true,
                 Verb = "runas",
-                Arguments = $"--settings-dir \"{settingsDirectory}\"",
+                Arguments = $"--settings-dir \"{dir}\"",
             });
             return true;
         }
@@ -128,10 +140,12 @@ public sealed class WindowsShellService : IShellService
     {
         var info = new ProcessStartInfo("explorer.exe") { UseShellExecute = false };
         info.Arguments = $"/select,\"{path}\"";
-        Process.Start(info);
+        using var _ = Process.Start(info);
     }
 
     // shell execute: Windows alege programul asociat extensiei (ex. Filme si TV, VLC)
-    public void OpenWithDefaultApp(string path) =>
-        Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+    public void OpenWithDefaultApp(string path)
+    {
+        using var _ = Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+    }
 }

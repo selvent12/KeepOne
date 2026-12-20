@@ -98,7 +98,7 @@ public sealed class ProtectionGuard
         var ids = _entries.Where(e => e.Identity.HasValue).Select(e => e.Identity!.Value).ToHashSet();
         if (ids.Count == 0) return false;
 
-        for (string? dir = Path.GetDirectoryName(realPath); !string.IsNullOrEmpty(dir); dir = Path.GetDirectoryName(dir))
+        for (string? dir = realPath; !string.IsNullOrEmpty(dir); dir = Path.GetDirectoryName(dir))
         {
             var id = _identity.TryGetIdentity(dir);
             if (id.HasValue && ids.Contains(id.Value)) return true;
